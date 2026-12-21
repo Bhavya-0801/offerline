@@ -1,6 +1,7 @@
 import type { NextRequest } from 'next/server';
 import type { JobListing } from '@/lib/types';
 import { htmlToText, isHttpUrl, truncate } from '@/lib/server/text';
+import { isRateLimited, tooMany } from '@/lib/server/rate-limit';
 
 /*
  * GET /api/jobs?q=react&level=entry|any&type=any|intern|full-time&remote=1
@@ -197,6 +198,8 @@ async function fromAdzuna(q: string, level: string, type: string, location: stri
 }
 
 export async function GET(request: NextRequest) {
+  // Public, read-only data (job listings). Rate limited per IP so it can't be used to hammer the sources.
+  if (await isRateLimited(request, 'jobs', 30, 60)) return tooMany();
   const sp = request.nextUrl.searchParams;
   const q = (sp.get('q') || '').trim().slice(0, 60);
   const level = sp.get('level') === 'any' ? 'any' : 'entry';
@@ -232,7 +235,6 @@ export async function GET(request: NextRequest) {
         adzuna: adz ? { ok: !adz.error, count: adz.jobs.length } : { ok: false, count: 0, disabled: true },
       },
       fetchedAt: new Date().toISOString(),
-    },
-    { headers: { 'Cache-Control': 's-maxage=1800, stale-while-revalidate=3600' } }
+    }
   );
 }

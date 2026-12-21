@@ -6,22 +6,26 @@
  */
 
 :root {
-  --bg-base: #0b0d10;
-  --bg-surface: #101318;
-  --bg-card: #14181e;
-  --bg-card-hover: #181d24;
-  --bg-elevated: #1b2028;
-  --border: #222831;
-  --border-strong: #2d3440;
-  --text-primary: #e7e9ec;
-  --text-secondary: #9aa3af;
-  --text-muted: #636c79;
-  --brand: #2f6fed;
-  --brand-hover: #3b7bf5;
-  --brand-soft: rgba(47, 111, 237, 0.12);
-  --success: #22a06b;
-  --warning: #d99a1e;
-  --danger: #e5484d;
+  --bg-base: #ECE6DC;      /* cream */
+  --bg-surface: #E5DED2;
+  --bg-card: #F5F1EA;
+  --bg-card-hover: #EAE3D7;
+  --bg-elevated: #E2DACD;
+  --bg-input: #FBF9F5;
+  --border: #D6CDBE;
+  --border-strong: #C9BFAE;
+  --ink: #050505;
+  --ink-hover: #1F1F1F;
+  --text-primary: #050505;
+  --text-secondary: #4F4943;
+  --text-muted: #625B52;    /* 5.4:1 on cream */
+  --brand: #050505;
+  --brand-soft: rgba(5, 5, 5, 0.07);
+  --success: #17603C;
+  --warning: #8A5A00;
+  --danger: #B42318;
+  --radius-outer: 12px;
+  --radius-inner: 8px;
   --sidebar-width: 248px;
 }
 
@@ -34,51 +38,35 @@
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  --color-violet-50: #eef4ff;
-  --color-violet-100: #dbe7ff;
-  --color-violet-200: #bdd3ff;
-  --color-violet-300: #8fb4fb;
-  --color-violet-400: #6198f7;
-  --color-violet-500: #3b7bf5;
-  --color-violet-600: #2f6fed;
-  --color-violet-700: #2359c9;
-  --color-violet-800: #1d469c;
-  --color-violet-900: #183a7d;
-  --color-violet-950: #0f2450;
+  --color-ink: #050505;
+  --color-cream: #ECE6DC;
+  --color-paper: #F5F1EA;
 
-  --color-purple-50: #eef4ff;
-  --color-purple-100: #dbe7ff;
-  --color-purple-200: #bdd3ff;
-  --color-purple-300: #8fb4fb;
-  --color-purple-400: #6198f7;
-  --color-purple-500: #3b7bf5;
-  --color-purple-600: #2f6fed;
-  --color-purple-700: #2359c9;
-  --color-purple-800: #1d469c;
-  --color-purple-900: #183a7d;
-  --color-purple-950: #0f2450;
+  /* Neutral text scale tuned for cream backgrounds (all body shades pass WCAG AA). */
+  --color-slate-100: #141210;
+  --color-slate-200: #1E1B18;
+  --color-slate-300: #2B2723;
+  --color-slate-400: #4F4943;
+  --color-slate-500: #625B52;
+  --color-slate-600: #5F584F;
+  --color-slate-700: #A89C88;
+  --color-gray-400: #625B52;
+  --color-gray-500: #625B52;
 
-  --color-indigo-400: #6198f7;
-  --color-indigo-500: #3b7bf5;
-  --color-indigo-600: #2f6fed;
+  /* Legacy accent classes now resolve to ink. */
+  --color-violet-200: #2B2B2B; --color-violet-300: #1A1A1A; --color-violet-400: #050505; --color-violet-500: #050505; --color-violet-600: #050505; --color-violet-700: #050505;
+  --color-purple-300: #1A1A1A; --color-purple-400: #050505; --color-purple-500: #050505; --color-purple-600: #050505;
+  --color-indigo-400: #050505; --color-indigo-500: #050505; --color-fuchsia-400: #050505;
 
-  --color-fuchsia-400: #6198f7;
-  --color-fuchsia-500: #3b7bf5;
-
-  --color-cyan-50: #ecfbf8;
-  --color-cyan-100: #cff5ee;
-  --color-cyan-200: #a3eadf;
-  --color-cyan-300: #6dd8c9;
-  --color-cyan-400: #3fc1b0;
-  --color-cyan-500: #22a594;
-  --color-cyan-600: #1a8579;
-  --color-cyan-700: #186b62;
-  --color-cyan-800: #17564f;
-  --color-cyan-900: #164842;
-  --color-cyan-950: #072a27;
-
-  --color-pink-400: #e0779b;
-  --color-pink-500: #d05a82;
+  /* Status colours darkened for contrast on cream. */
+  --color-green-200: #135232; --color-green-300: #17603C; --color-green-400: #17603C; --color-green-500: #23885A; --color-green-600: #1A6B43;
+  --color-emerald-400: #17603C; --color-emerald-500: #23885A;
+  --color-amber-200: #6E4700; --color-amber-300: #8A5A00; --color-amber-400: #8A5A00; --color-amber-500: #B87A0A;
+  --color-yellow-400: #8A5A00; --color-yellow-500: #B87A0A;
+  --color-red-300: #B42318; --color-red-400: #B42318; --color-red-500: #C4321F; --color-red-600: #A31C12;
+  --color-blue-300: #1F4FB8; --color-blue-400: #1F4FB8; --color-blue-500: #2756C5;
+  --color-cyan-300: #1E6B63; --color-cyan-400: #1E6B63; --color-cyan-500: #23786F;
+  --color-pink-400: #9C2E5A; --color-pink-500: #9C2E5A;
 }
 
 * {
@@ -87,7 +75,7 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 body {
@@ -103,7 +91,7 @@ body {
 /* Scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #2d3440 transparent;
+  scrollbar-color: #C9BFAE transparent;
 }
 ::-webkit-scrollbar {
   width: 6px;
@@ -113,20 +101,20 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2d3440;
+  background: #C9BFAE;
   border-radius: 10px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a4351;
+  background: #A89C88;
 }
 
 ::selection {
-  background: rgba(47, 111, 237, 0.35);
-  color: #fff;
+  background: #050505;
+  color: #ECE6DC;
 }
 
 :focus-visible {
-  outline: 2px solid var(--brand);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
   border-radius: 4px;
 }
@@ -136,7 +124,7 @@ body {
 .glass-card {
   background: var(--bg-card);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: var(--radius-outer);
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -153,7 +141,7 @@ body {
 /* Brand-coloured text (replaces the old gradient text) */
 .gradient-text,
 .brand-text {
-  color: var(--brand-hover);
+  color: var(--ink);
 }
 
 /* Sidebar */
@@ -216,18 +204,18 @@ body {
 }
 
 .nav-item.active {
-  background: var(--brand-soft);
-  color: #8fb4fb;
-  border-color: rgba(47, 111, 237, 0.25);
+  background: var(--ink);
+  color: var(--bg-base);
+  border-color: var(--ink);
 }
 
 /* Buttons */
 .btn-primary {
   background: var(--brand);
-  color: #fff;
-  border: 1px solid var(--brand);
+  color: var(--bg-base);
+  border: 1px solid var(--ink);
   padding: 9px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius-inner);
   font-weight: 600;
   font-size: 14px;
   cursor: pointer;
@@ -239,8 +227,12 @@ body {
 }
 
 .btn-primary:hover {
-  background: var(--brand-hover);
-  border-color: var(--brand-hover);
+  background: var(--ink-hover);
+  border-color: var(--ink-hover);
+}
+
+.btn-primary:active, .btn-secondary:active {
+  transform: translateY(1px);
 }
 
 .btn-primary:disabled {
@@ -253,7 +245,7 @@ body {
   color: var(--text-primary);
   border: 1px solid var(--border-strong);
   padding: 9px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius-inner);
   font-weight: 500;
   font-size: 14px;
   cursor: pointer;
@@ -265,8 +257,8 @@ body {
 }
 
 .btn-secondary:hover {
-  background: #222833;
-  border-color: #3a4351;
+  background: var(--bg-card-hover);
+  border-color: #A89C88;
 }
 
 .btn-secondary:disabled {
@@ -305,7 +297,7 @@ body {
 .progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: var(--brand);
+  background: var(--ink);
   transition: width 0.8s ease;
 }
 
@@ -358,9 +350,9 @@ body {
 
 /* Form inputs */
 .input {
-  background: var(--bg-surface);
+  background: var(--bg-input);
   border: 1px solid var(--border-strong);
-  border-radius: 8px;
+  border-radius: var(--radius-inner);
   padding: 9px 12px;
   color: var(--text-primary);
   font-size: 14px;
@@ -372,7 +364,7 @@ body {
 
 .input:focus {
   border-color: var(--brand);
-  box-shadow: 0 0 0 3px rgba(47, 111, 237, 0.18);
+  box-shadow: 0 0 0 3px rgba(5, 5, 5, 0.12);
 }
 
 .input::placeholder {
@@ -397,10 +389,10 @@ select.input option {
 .kanban-column {
   background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px; /* inner cards: 14 - 8 padding = 6px */
   min-width: 260px;
   max-width: 260px;
-  padding: 12px;
+  padding: 8px;
 }
 
 .toast {
@@ -408,7 +400,7 @@ select.input option {
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   padding: 12px 16px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 8px 24px rgba(5, 5, 5, 0.12);
 }
 
 /* Animations */
@@ -438,7 +430,7 @@ select.input option {
 .drawer-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(5, 5, 5, 0.35);
   z-index: 100;
 }
 
@@ -485,7 +477,7 @@ select.input option {
 .job-description ul { list-style: disc; padding-left: 1.25rem; margin-bottom: 0.6rem; }
 .job-description ol { list-style: decimal; padding-left: 1.25rem; margin-bottom: 0.6rem; }
 .job-description h1, .job-description h2, .job-description h3, .job-description h4 { font-weight: 600; color: var(--text-primary); margin: 0.75rem 0 0.4rem; }
-.job-description a { color: #8fb4fb; text-decoration: underline; }
+.job-description a { color: var(--ink); text-decoration: underline; }
 
 }
 
@@ -494,4 +486,24 @@ select.input option {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+.skip-link {
+  position: absolute; left: 12px; top: -48px; z-index: 300;
+  background: var(--ink); color: var(--bg-base); padding: 8px 14px; border-radius: var(--radius-inner);
+  transition: top 0.15s ease;
+}
+.skip-link:focus { top: 12px; }
+
+@keyframes pop { 0% { transform: scale(0.96); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+.animate-pop { animation: pop 0.18s ease-out; }
+
+@keyframes skeleton-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.skeleton {
+  background: #E2DACD;
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+  border-radius: var(--radius-inner);
 }

@@ -12,16 +12,16 @@ import type { PayBenchmark, RoleScore } from '@/lib/types';
 
 function PayTable({ items }: { items: PayBenchmark[] }) {
   return (
-    <ul className="divide-y divide-[#222831]">
+    <ul className="divide-y divide-[#D6CDBE]">
       {items.map(b => (
         <li key={b.label} className="py-3 first:pt-0 last:pb-0 flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-slate-300">{b.label}</p>
             <a href={b.url} target="_blank" rel="noopener noreferrer" className="text-xs text-slate-500 hover:text-slate-300 inline-flex items-center gap-1">
-              {b.source}, {b.asOf} <ExternalLink size={11} />
+              {b.source}, {b.asOf} <ExternalLink size={14} />
             </a>
           </div>
-          <p className="text-sm font-semibold text-white whitespace-nowrap">{b.value}</p>
+          <p className="text-sm font-semibold text-[#050505] whitespace-nowrap">{b.value}</p>
         </li>
       ))}
     </ul>
@@ -69,21 +69,21 @@ function WhatIf({ score }: { score: RoleScore }) {
 
   return (
     <div className="panel p-5">
-      <h3 className="text-sm font-semibold text-white mb-1">What if…</h3>
+      <h3 className="text-sm font-semibold text-[#050505] mb-1">What if…</h3>
       <p className="text-xs text-slate-500 mb-4">Pick changes to see how they move your score. Your profile isn&apos;t changed.</p>
       <div className="flex flex-wrap gap-2 mb-5">
         {options.map(o => {
           const on = selected.includes(o.key);
           return (
             <button key={o.key} onClick={() => setSelected(s => (on ? s.filter(x => x !== o.key) : [...s, o.key]))}
-              className={cn('px-3 py-1.5 rounded-md text-sm border transition-colors', on ? 'border-[#2f6fed] bg-[#2f6fed]/15 text-white' : 'border-[#2d3440] text-slate-400 hover:text-white')}
+              className={cn('px-3 py-1.5 rounded-md text-sm border transition-colors', on ? 'border-[#050505] bg-[#050505]/15 text-[#050505]' : 'border-[#C9BFAE] text-slate-400 hover:text-[#050505]')}
               aria-pressed={on}>
               {o.label}
             </button>
           );
         })}
       </div>
-      <div className="flex items-center justify-center gap-6 p-4 bg-[#101318] border border-[#222831] rounded-lg">
+      <div className="flex items-center justify-center gap-6 p-4 bg-[#E5DED2] border border-[#D6CDBE] rounded-lg">
         <div className="text-center"><p className="text-xs text-slate-500 mb-1">Now</p><p className={cn('text-3xl font-semibold tabular-nums', scoreColor(score.score))}>{score.score}</p></div>
         <ArrowRight className={diff > 0 ? 'text-green-400' : 'text-slate-600'} />
         <div className="text-center"><p className="text-xs text-slate-500 mb-1">After</p><p className={cn('text-3xl font-semibold tabular-nums', scoreColor(simulated))}>{simulated}</p></div>
@@ -97,14 +97,14 @@ function RoleDetail({ score, onBack }: { score: RoleScore; onBack: () => void })
   const role = getRole(score.roleId)!;
   return (
     <div className="space-y-5">
-      <button onClick={onBack} className="text-sm text-slate-400 hover:text-white flex items-center gap-1"><ArrowLeft size={15} /> All roles</button>
+      <button onClick={onBack} className="text-sm text-slate-400 hover:text-[#050505] flex items-center gap-1"><ArrowLeft size={16} /> All roles</button>
 
       <div className="grid lg:grid-cols-3 gap-5">
         <div className="lg:col-span-2 space-y-5">
           <div className="panel p-6">
             <div className="flex items-start justify-between gap-4 mb-5">
               <div>
-                <h2 className="text-xl font-semibold text-white">{role.title}</h2>
+                <h2 className="text-xl font-semibold text-[#050505]">{role.title}</h2>
                 <p className="text-sm text-slate-400">{role.description}</p>
               </div>
               <ProgressRing value={score.score} size={96} strokeWidth={7} />
@@ -117,12 +117,12 @@ function RoleDetail({ score, onBack }: { score: RoleScore; onBack: () => void })
           <div className="panel p-5 grid sm:grid-cols-2 gap-5">
             <div>
               <p className="input-label">Strong</p>
-              {score.strongSkills.length ? score.strongSkills.map(s => <p key={s} className="text-sm text-slate-300 flex items-center gap-2 mb-1"><CheckCircle2 size={13} className="text-green-400" />{s}</p>)
+              {score.strongSkills.length ? score.strongSkills.map(s => <p key={s} className="text-sm text-slate-300 flex items-center gap-2 mb-1"><CheckCircle2 size={16} className="text-green-400" />{s}</p>)
                 : <p className="text-sm text-slate-500">No required skill at advanced level yet.</p>}
             </div>
             <div>
               <p className="input-label">Missing required skills</p>
-              {score.missingSkills.length ? score.missingSkills.map(s => <p key={s} className="text-sm text-slate-300 flex items-center gap-2 mb-1"><XCircle size={13} className="text-red-400" />{s}</p>)
+              {score.missingSkills.length ? score.missingSkills.map(s => <p key={s} className="text-sm text-slate-300 flex items-center gap-2 mb-1"><XCircle size={16} className="text-red-400" />{s}</p>)
                 : <p className="text-sm text-green-400">All required skills are on your profile.</p>}
             </div>
           </div>
@@ -132,11 +132,11 @@ function RoleDetail({ score, onBack }: { score: RoleScore; onBack: () => void })
 
         <div className="space-y-5">
           <div className="panel p-5">
-            <h3 className="text-sm font-semibold text-white mb-3">What to do next</h3>
+            <h3 className="text-sm font-semibold text-[#050505] mb-3">What to do next</h3>
             {score.recommendations.length ? (
               <ol className="space-y-2">
                 {score.recommendations.map((r, i) => (
-                  <li key={i} className="flex gap-2 text-sm text-slate-300"><span className="text-[#6198f7] font-semibold">{i + 1}.</span>{r}</li>
+                  <li key={i} className="flex gap-2 text-sm text-slate-300"><span className="text-[#050505] font-semibold">{i + 1}.</span>{r}</li>
                 ))}
               </ol>
             ) : <p className="text-sm text-slate-500">You meet the guidance for this role. Focus on applications and mock interviews.</p>}
@@ -146,7 +146,7 @@ function RoleDetail({ score, onBack }: { score: RoleScore; onBack: () => void })
             </div>
           </div>
           <div className="panel p-5">
-            <h3 className="text-sm font-semibold text-white mb-1">Published fresher pay</h3>
+            <h3 className="text-sm font-semibold text-[#050505] mb-1">Published fresher pay</h3>
             <p className="text-xs text-slate-500 mb-4">Self-reported and survey data; ranges vary by company tier and city.</p>
             <PayTable items={role.payBenchmarks} />
           </div>
@@ -191,7 +191,7 @@ export default function ReadinessPage() {
         ].map(([k, v]) => (
           <div key={k as string}>
             <p className="text-xs text-slate-500">{k}</p>
-            <p className="text-lg font-semibold text-white tabular-nums">{v}</p>
+            <p className="text-lg font-semibold text-[#050505] tabular-nums">{v}</p>
           </div>
         ))}
       </div>
@@ -201,11 +201,11 @@ export default function ReadinessPage() {
           const role = getRole(score.roleId)!;
           const target = preferredIds.has(score.roleId);
           return (
-            <button key={score.roleId} onClick={() => setSelectedId(score.roleId)} className="panel p-5 text-left hover:border-[#3a4351] transition-colors">
+            <button key={score.roleId} onClick={() => setSelectedId(score.roleId)} className="panel p-5 text-left hover:border-[#A89C88] transition-colors">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <h3 className="text-[15px] font-semibold text-white">{score.roleName}</h3>
-                  {target && <span className="inline-flex items-center gap-1 text-[11px] text-[#6198f7] mt-0.5"><Target size={11} /> Your target</span>}
+                  <h3 className="text-[15px] font-semibold text-[#050505]">{score.roleName}</h3>
+                  {target && <span className="inline-flex items-center gap-1 text-[11px] text-[#050505] mt-0.5"><Target size={14} /> Your target</span>}
                 </div>
                 <span className={cn('text-2xl font-semibold tabular-nums', scoreColor(score.score))}>{score.score}</span>
               </div>
@@ -221,7 +221,7 @@ export default function ReadinessPage() {
       </div>
 
       <div className="panel p-5">
-        <h3 className="text-sm font-semibold text-white mb-1">The wider market</h3>
+        <h3 className="text-sm font-semibold text-[#050505] mb-1">The wider market</h3>
         <p className="text-xs text-slate-500 mb-4">Context for any offer you receive.</p>
         <PayTable items={MARKET_BENCHMARKS} />
       </div>

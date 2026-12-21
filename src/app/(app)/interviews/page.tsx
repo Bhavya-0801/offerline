@@ -64,7 +64,7 @@ function Setup({ onStart, defaultRole }: { onStart: (c: Config, qs: Planned[]) =
 
   return (
     <div className="max-w-xl mx-auto panel p-7">
-      <h2 className="text-lg font-semibold text-white mb-1">New mock interview</h2>
+      <h2 className="text-lg font-semibold text-[#050505] mb-1">New mock interview</h2>
       <p className="text-sm text-slate-400 mb-6">Answer each question out loud (Chrome or Edge) or by typing. You&apos;ll get a report at the end.</p>
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-4">
@@ -82,7 +82,7 @@ function Setup({ onStart, defaultRole }: { onStart: (c: Config, qs: Planned[]) =
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {(['mixed', 'technical', 'behavioral', 'hr'] as InterviewType[]).map(t => (
               <button key={t} type="button" onClick={() => setCfg({ ...cfg, type: t })}
-                className={cn('py-2 rounded-lg text-sm border capitalize transition-colors', cfg.type === t ? 'border-[#2f6fed] bg-[#2f6fed]/15 text-white' : 'border-[#2d3440] text-slate-400 hover:text-white')}>
+                className={cn('py-2 rounded-lg text-sm border capitalize transition-colors', cfg.type === t ? 'border-[#050505] bg-[#050505]/15 text-[#050505]' : 'border-[#C9BFAE] text-slate-400 hover:text-[#050505]')}>
                 {t === 'hr' ? 'HR' : t}
               </button>
             ))}
@@ -265,19 +265,19 @@ function Session({ config, questions, onComplete, onCancel }: {
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       <div className="flex items-center justify-between">
-        <button onClick={() => { stop(); onCancel(); }} className="text-sm text-slate-400 hover:text-white flex items-center gap-1"><ArrowLeft size={15} /> Quit</button>
+        <button onClick={() => { stop(); onCancel(); }} className="text-sm text-slate-400 hover:text-[#050505] flex items-center gap-1"><ArrowLeft size={16} /> Quit</button>
         <span className="text-sm text-slate-400 tabular-nums">Question {idx + 1} of {questions.length} · {mm}:{ss}</span>
       </div>
       <div className="flex gap-1">
         {questions.map((_, i) => (
           <button key={i} onClick={() => go(i)} aria-label={`Question ${i + 1}`}
-            className={cn('h-1.5 flex-1 rounded-full', i === idx ? 'bg-[#2f6fed]' : answers[i].trim() ? 'bg-[#2f6fed]/50' : 'bg-[#222831]')} />
+            className={cn('h-1.5 flex-1 rounded-full', i === idx ? 'bg-[#050505]' : answers[i].trim() ? 'bg-[#050505]/50' : 'bg-[#D6CDBE]')} />
         ))}
       </div>
 
       <div className="panel p-6">
-        <span className="badge bg-[#1b2028] text-slate-300 border-[#2d3440] capitalize mb-3">{q.kind}</span>
-        <h3 className="text-lg font-medium text-white leading-relaxed">{q.text}</h3>
+        <span className="badge bg-[#E2DACD] text-slate-300 border-[#C9BFAE] capitalize mb-3">{q.kind}</span>
+        <h3 className="text-lg font-medium text-[#050505] leading-relaxed">{q.text}</h3>
       </div>
 
       <div className="panel p-5">
@@ -286,10 +286,10 @@ function Session({ config, questions, onComplete, onCancel }: {
           <button
             onClick={recording ? stop : start}
             className={cn('flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm border transition-colors',
-              recording ? 'border-red-500 bg-red-500/15 text-red-300' : 'border-[#2d3440] text-slate-300 hover:border-[#3a4351]')}
+              recording ? 'border-red-500 bg-red-500/15 text-red-300' : 'border-[#C9BFAE] text-slate-300 hover:border-[#A89C88]')}
             title={speechSupported ? '' : 'Voice input needs Chrome or Edge'}
           >
-            {recording ? <><Square size={13} /> Stop</> : <><Mic size={14} /> Answer by voice</>}
+            {recording ? <><Square size={16} /> Stop</> : <><Mic size={16} /> Answer by voice</>}
           </button>
         </div>
         <textarea
@@ -309,7 +309,7 @@ function Session({ config, questions, onComplete, onCancel }: {
       <div className="flex items-center justify-between">
         <button onClick={() => go(Math.max(0, idx - 1))} disabled={idx === 0} className="btn-secondary"><ChevronLeft size={16} /> Previous</button>
         {idx < questions.length - 1 ? (
-          <button onClick={() => go(idx + 1)} className="btn-primary">{answers[idx].trim() ? 'Next' : 'Skip'} {answers[idx].trim() ? <ChevronRight size={16} /> : <SkipForward size={15} />}</button>
+          <button onClick={() => go(idx + 1)} className="btn-primary">{answers[idx].trim() ? 'Next' : 'Skip'} {answers[idx].trim() ? <ChevronRight size={16} /> : <SkipForward size={16} />}</button>
         ) : (
           <button onClick={finish} className="btn-primary" disabled={answers.every(a => !a.trim())}>Finish and see report</button>
         )}
@@ -346,8 +346,8 @@ function Report({ session, onBack }: { session: InterviewSession; onBack: () => 
     <div className="max-w-4xl mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <button onClick={onBack} className="text-sm text-slate-400 hover:text-white flex items-center gap-1 mb-1"><ArrowLeft size={15} /> All sessions</button>
-          <h2 className="text-xl font-semibold text-white">Interview report</h2>
+          <button onClick={onBack} className="text-sm text-slate-400 hover:text-[#050505] flex items-center gap-1 mb-1"><ArrowLeft size={16} /> All sessions</button>
+          <h2 className="text-xl font-semibold text-[#050505]">Interview report</h2>
           <p className="text-sm text-slate-400">{session.role} · {session.company} · <span className="capitalize">{session.interviewType}</span> · {formatDate(session.date)}</p>
         </div>
       </div>
@@ -374,14 +374,14 @@ function Report({ session, onBack }: { session: InterviewSession; onBack: () => 
         ].map(([label, value]) => (
           <div key={label as string} className="panel p-4">
             <p className="text-xs text-slate-500">{label}</p>
-            <p className="text-xl font-semibold text-white mt-1">{value}</p>
+            <p className="text-xl font-semibold text-[#050505] mt-1">{value}</p>
           </div>
         ))}
       </div>
 
       {session.metrics.topFillerWords.length > 0 && (
         <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-white mb-3">Filler words you used</h3>
+          <h3 className="text-sm font-semibold text-[#050505] mb-3">Filler words you used</h3>
           <div className="flex flex-wrap gap-2">
             {session.metrics.topFillerWords.map(w => (
               <span key={w.word} className="px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-sm text-amber-300">“{w.word}” × {w.count}</span>
@@ -392,52 +392,52 @@ function Report({ session, onBack }: { session: InterviewSession; onBack: () => 
       )}
 
       <div className="panel p-5">
-        <h3 className="text-sm font-semibold text-white mb-4">Answers</h3>
+        <h3 className="text-sm font-semibold text-[#050505] mb-4">Answers</h3>
         {aiError && <p className="text-sm text-red-400 mb-3">{aiError}</p>}
         <div className="space-y-2">
           {session.questions.map((q, i) => (
-            <div key={q.id} className="border border-[#222831] rounded-lg overflow-hidden">
-              <button onClick={() => setOpen(open === i ? null : i)} className="w-full flex items-center gap-3 p-4 hover:bg-[#181d24] text-left">
-                <span className={cn('w-9 h-9 rounded-md flex items-center justify-center text-sm font-semibold flex-shrink-0 bg-[#1b2028]', q.wordCount ? scoreColor(q.score) : 'text-slate-500')}>
+            <div key={q.id} className="border border-[#D6CDBE] rounded-lg overflow-hidden">
+              <button onClick={() => setOpen(open === i ? null : i)} className="w-full flex items-center gap-3 p-4 hover:bg-[#EAE3D7] text-left">
+                <span className={cn('w-9 h-9 rounded-md flex items-center justify-center text-sm font-semibold flex-shrink-0 bg-[#E2DACD]', q.wordCount ? scoreColor(q.score) : 'text-slate-500')}>
                   {q.wordCount ? q.score : '—'}
                 </span>
-                <span className="text-sm text-white flex-1">{q.text}</span>
-                <ChevronRight size={15} className={cn('text-slate-500 transition-transform', open === i && 'rotate-90')} />
+                <span className="text-sm text-[#050505] flex-1">{q.text}</span>
+                <ChevronRight size={16} className={cn('text-slate-500 transition-transform', open === i && 'rotate-90')} />
               </button>
               {open === i && (
                 <div className="px-4 pb-4 space-y-4">
-                  <p className="text-sm text-slate-300 bg-[#101318] border border-[#222831] rounded-lg p-3 whitespace-pre-wrap">{q.answer || 'Not answered.'}</p>
+                  <p className="text-sm text-slate-300 bg-[#E5DED2] border border-[#D6CDBE] rounded-lg p-3 whitespace-pre-wrap">{q.answer || 'Not answered.'}</p>
                   {q.starAnalysis && q.wordCount > 0 && (
                     <div className="flex flex-wrap gap-2">
                       {(['situation', 'task', 'action', 'result'] as const).map(part => (
                         <span key={part} className={cn('flex items-center gap-1 px-2 py-1 rounded text-xs border capitalize',
                           q.starAnalysis![part] ? 'text-green-400 bg-green-400/10 border-green-400/20' : 'text-red-400 bg-red-400/10 border-red-400/20')}>
-                          {q.starAnalysis![part] ? <CheckCircle2 size={11} /> : <XCircle size={11} />} {part}
+                          {q.starAnalysis![part] ? <CheckCircle2 size={14} /> : <XCircle size={14} />} {part}
                         </span>
                       ))}
                     </div>
                   )}
                   {q.feedback.length > 0 && (
-                    <ul className="space-y-1">{q.feedback.map((f, fi) => <li key={fi} className="text-sm text-amber-300 flex gap-2"><AlertTriangle size={13} className="mt-0.5 flex-shrink-0" />{f}</li>)}</ul>
+                    <ul className="space-y-1">{q.feedback.map((f, fi) => <li key={fi} className="text-sm text-amber-300 flex gap-2"><AlertTriangle size={16} className="mt-0.5 flex-shrink-0" />{f}</li>)}</ul>
                   )}
 
                   {q.aiReview ? (
-                    <div className="border border-[#2f6fed]/30 bg-[#2f6fed]/5 rounded-lg p-4 space-y-3">
-                      <p className="text-sm font-semibold text-white flex items-center gap-1.5"><Sparkles size={14} className="text-[#6198f7]" /> AI interviewer · {q.aiReview.score}/100</p>
+                    <div className="border border-[#050505]/30 bg-[#050505]/5 rounded-lg p-4 space-y-3">
+                      <p className="text-sm font-semibold text-[#050505] flex items-center gap-1.5"><Sparkles size={16} className="text-[#050505]" /> AI interviewer · {q.aiReview.score}/100</p>
                       <p className="text-sm text-slate-300">{q.aiReview.summary}</p>
-                      {q.aiReview.whatWorked.length > 0 && <ul className="space-y-1">{q.aiReview.whatWorked.map((s, k) => <li key={k} className="text-sm text-slate-300 flex gap-2"><CheckCircle2 size={13} className="text-green-400 mt-0.5 flex-shrink-0" />{s}</li>)}</ul>}
-                      {q.aiReview.improve.length > 0 && <ul className="space-y-1">{q.aiReview.improve.map((s, k) => <li key={k} className="text-sm text-slate-300 flex gap-2"><AlertTriangle size={13} className="text-amber-400 mt-0.5 flex-shrink-0" />{s}</li>)}</ul>}
+                      {q.aiReview.whatWorked.length > 0 && <ul className="space-y-1">{q.aiReview.whatWorked.map((s, k) => <li key={k} className="text-sm text-slate-300 flex gap-2"><CheckCircle2 size={16} className="text-green-400 mt-0.5 flex-shrink-0" />{s}</li>)}</ul>}
+                      {q.aiReview.improve.length > 0 && <ul className="space-y-1">{q.aiReview.improve.map((s, k) => <li key={k} className="text-sm text-slate-300 flex gap-2"><AlertTriangle size={16} className="text-amber-400 mt-0.5 flex-shrink-0" />{s}</li>)}</ul>}
                       {q.aiReview.modelAnswer && (
                         <div>
                           <p className="input-label">A stronger answer</p>
                           <p className="text-sm text-slate-200 whitespace-pre-wrap">{q.aiReview.modelAnswer}</p>
                         </div>
                       )}
-                      {q.aiReview.followUpQuestion && <p className="text-sm text-slate-400">Likely follow-up: <span className="text-white">{q.aiReview.followUpQuestion}</span></p>}
+                      {q.aiReview.followUpQuestion && <p className="text-sm text-slate-400">Likely follow-up: <span className="text-[#050505]">{q.aiReview.followUpQuestion}</span></p>}
                     </div>
                   ) : aiEnabled && q.wordCount >= 8 ? (
                     <button className="btn-secondary text-xs py-1.5 px-3" onClick={() => reviewWithAi(i)} disabled={loadingIdx !== null}>
-                      {loadingIdx === i ? <><Loader2 size={13} className="animate-spin" /> Reviewing…</> : <><Sparkles size={13} /> Get AI feedback and a model answer</>}
+                      {loadingIdx === i ? <><Loader2 size={16} className="animate-spin" /> Reviewing…</> : <><Sparkles size={16} /> Get AI feedback and a model answer</>}
                     </button>
                   ) : null}
                 </div>
@@ -464,7 +464,7 @@ export default function InterviewsPage() {
   if (phase === 'setup') {
     return (
       <div className="space-y-4">
-        <button onClick={() => setPhase('list')} className="text-sm text-slate-400 hover:text-white flex items-center gap-1"><ArrowLeft size={15} /> Back</button>
+        <button onClick={() => setPhase('list')} className="text-sm text-slate-400 hover:text-[#050505] flex items-center gap-1"><ArrowLeft size={16} /> Back</button>
         <Setup defaultRole={state.profile.preferredRoles[0] || 'Software Engineer'} onStart={(c, qs) => { setConfig(c); setQuestions(qs); setPhase('session'); }} />
       </div>
     );
@@ -490,17 +490,17 @@ export default function InterviewsPage() {
       <SectionHeader
         title="Mock interviews"
         subtitle="Practise technical, behavioural and HR questions out loud and see exactly where to improve."
-        action={<button onClick={() => setPhase('setup')} className="btn-primary"><Play size={15} /> Start interview</button>}
+        action={<button onClick={() => setPhase('setup')} className="btn-primary"><Play size={16} /> Start interview</button>}
       />
 
       {trend.length > 1 && (
         <div className="panel p-5">
-          <h2 className="text-sm font-semibold text-white mb-4">Score trend (last {trend.length})</h2>
+          <h2 className="text-sm font-semibold text-[#050505] mb-4">Score trend (last {trend.length})</h2>
           <div className="flex items-end gap-3 h-32">
             {trend.map((s, i) => (
               <div key={s.id} className="flex-1 flex flex-col items-center justify-end gap-1 h-full">
-                <span className="text-xs font-medium text-white tabular-nums">{s.score}</span>
-                <div className="w-full rounded-t bg-[#2f6fed]" style={{ height: `${Math.max(4, s.score)}%`, opacity: 0.45 + (i / trend.length) * 0.55 }} />
+                <span className="text-xs font-medium text-[#050505] tabular-nums">{s.score}</span>
+                <div className="w-full rounded-t bg-[#050505]" style={{ height: `${Math.max(4, s.score)}%`, opacity: 0.45 + (i / trend.length) * 0.55 }} />
               </div>
             ))}
           </div>
@@ -510,22 +510,22 @@ export default function InterviewsPage() {
       {sessions.length === 0 ? (
         <div className="panel p-12 text-center">
           <Mic size={34} className="mx-auto text-slate-600 mb-4" />
-          <h3 className="text-base font-semibold text-white mb-1">No sessions yet</h3>
+          <h3 className="text-base font-semibold text-[#050505] mb-1">No sessions yet</h3>
           <p className="text-sm text-slate-400 mb-6">A five-question mock takes about ten minutes.</p>
-          <button onClick={() => setPhase('setup')} className="btn-primary"><Play size={15} /> Start your first interview</button>
+          <button onClick={() => setPhase('setup')} className="btn-primary"><Play size={16} /> Start your first interview</button>
         </div>
       ) : (
         <ul className="space-y-2">
           {sessions.map(s => (
-            <li key={s.id} className="panel p-4 flex items-center gap-4 hover:border-[#2d3440]">
+            <li key={s.id} className="panel p-4 flex items-center gap-4 hover:border-[#C9BFAE]">
               <button className="flex items-center gap-4 flex-1 min-w-0 text-left" onClick={() => { setReportId(s.id); setPhase('report'); }}>
-                <span className={cn('w-12 h-12 rounded-lg bg-[#1b2028] flex items-center justify-center text-lg font-semibold tabular-nums', scoreColor(s.score))}>{s.score}</span>
+                <span className={cn('w-12 h-12 rounded-lg bg-[#E2DACD] flex items-center justify-center text-lg font-semibold tabular-nums', scoreColor(s.score))}>{s.score}</span>
                 <span className="min-w-0">
-                  <span className="block text-sm font-medium text-white truncate">{s.role} · {s.company}</span>
+                  <span className="block text-sm font-medium text-[#050505] truncate">{s.role} · {s.company}</span>
                   <span className="block text-xs text-slate-500 capitalize">{s.interviewType} · {s.questions.length} questions · {formatDate(s.date)}</span>
                 </span>
               </button>
-              <button onClick={() => deleteInterviewSession(s.id)} className="p-2 text-slate-500 hover:text-red-400" aria-label="Delete session"><Trash2 size={15} /></button>
+              <button onClick={() => deleteInterviewSession(s.id)} className="p-2 text-slate-500 hover:text-red-400" aria-label="Delete session"><Trash2 size={16} /></button>
             </li>
           ))}
         </ul>

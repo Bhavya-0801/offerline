@@ -5,12 +5,19 @@ import type {
   AppState, Application, InterviewSession, Resume, CalendarEvent, UserProfile,
   ResumeAnalysis, PracticeStatus, JobListing, ApplicationStatus,
 } from '@/lib/types';
-import { loadState, saveState, clearState, generateId, createEmptyState, STORAGE_KEY } from '@/lib/storage';
+import { loadState, saveState, clearState, generateId, createEmptyState, parseState, takeLegacyState, userKey } from '@/lib/storage';
+import { getSupabase } from '@/lib/supabase/client';
 import { deriveAlerts, type Alert } from '@/lib/alerts';
 import { companyColor, getInitials } from '@/lib/utils';
 
+export type SyncStatus = 'saved' | 'saving' | 'offline' | 'error';
+
 interface AppContextType {
   state: AppState;
+  userEmail: string;
+  syncStatus: SyncStatus;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<string | null>;
   alerts: Alert[];
   isLoading: boolean;
   addApplication: (app: Omit<Application, 'id' | 'createdAt' | 'updatedAt' | 'events'>) => string;
@@ -52,32 +59,136 @@ const EVENT_FOR_STATUS: Partial<Record<ApplicationStatus, { type: Application['e
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState('');
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('saved');
+  const [loadError, setLoadError] = useState('');
+  const saveTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pending = React.useRef<AppState | null>(null);
 
-  useEffect(() => {
-    // Read localStorage after mount so the server and client render the same first frame.
-    const timer = setTimeout(() => setState(loadState() ?? createEmptyState()), 0);
-    return () => clearTimeout(timer);
+  // Upload the latest state (debounced). Last write wins.
+  const flush = useCallback(async (uid: string) => {
+    const snapshot = pending.current;
+    if (!snapshot) return;
+    pending.current = null;
+    setSyncStatus('saving');
+    const now = new Date().toISOString();
+    const { error } = await getSupabase()
+      .from('user_data')
+      .upsert({ user_id: uid, state: snapshot, updated_at: now, last_active_at: now });
+    if (error) {
+      pending.current = pending.current ?? snapshot; // retry on next change
+      setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
+    } else {
+      setSyncStatus(pending.current ? 'saving' : 'saved');
+    }
   }, []);
 
-  // Keep several open tabs in sync.
+  const scheduleSave = useCallback((next: AppState, uid: string) => {
+    pending.current = next;
+    setSyncStatus('saving');
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => flush(uid), 1200);
+  }, [flush]);
+
   useEffect(() => {
-    const onStorage = (e: StorageEvent) => {
-      if (e.key !== STORAGE_KEY) return;
-      const next = loadState();
-      if (next) setState(next);
-    };
-    window.addEventListener('storage', onStorage);
-    return () => window.removeEventListener('storage', onStorage);
-  }, []);
+    let cancelled = false;
+    (async () => {
+      const supabase = getSupabase();
+      const { data: auth } = await supabase.auth.getUser();
+      const user = auth.user;
+      if (!user) {
+        // Full reload on purpose: drops all in-memory workspace state.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign(`/login?next=${encodeURIComponent(window.location.pathname)}`);
+        return;
+      }
+      const key = userKey(user.id);
+      const cached = loadState(key);
+      if (cached && !cancelled) setState(cached); // show cached data instantly
+      if (!cancelled) { setUserId(user.id); setUserEmail(user.email || ''); }
+
+      const { data: row, error } = await supabase.from('user_data').select('state').eq('user_id', user.id).maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        if (!cached) setLoadError('Could not reach the server. Check your connection and reload.');
+        setSyncStatus('offline');
+        return;
+      }
+      let next = row ? parseState(row.state) : null;
+      if (!next) {
+        // First sign-in: move any data saved in this browser before accounts existed into the account.
+        next = cached || takeLegacyState() || createEmptyState();
+        pending.current = next;
+        await flush(user.id);
+      } else {
+        await supabase.from('user_data').update({ last_active_at: new Date().toISOString() }).eq('user_id', user.id);
+      }
+      saveState(next, key);
+      setState(next);
+
+      // Record the legal documents accepted at sign-up.
+      const meta = user.user_metadata || {};
+      const consentKey = `offerline_consent:${user.id}:${meta.terms_version}`;
+      let recorded = false;
+      try { recorded = localStorage.getItem(consentKey) === '1'; } catch { /* ignore */ }
+      if (meta.terms_version && !recorded) {
+        await supabase.from('consents').upsert(
+          [
+            { user_id: user.id, document: 'terms', version: String(meta.terms_version), accepted_at: meta.accepted_at || new Date().toISOString() },
+            { user_id: user.id, document: 'privacy', version: String(meta.privacy_version || meta.terms_version), accepted_at: meta.accepted_at || new Date().toISOString() },
+          ],
+          { onConflict: 'user_id,document,version', ignoreDuplicates: true }
+        );
+        try { localStorage.setItem(consentKey, '1'); } catch { /* ignore */ }
+      }
+    })().catch(() => !cancelled && setLoadError('Something went wrong while loading your workspace. Please reload.'));
+    return () => { cancelled = true; };
+  }, [flush]);
+
+  // Save before the tab closes, and retry when the connection comes back.
+  useEffect(() => {
+    if (!userId) return;
+    const onHide = () => { if (pending.current) flush(userId); };
+    const onOnline = () => { if (pending.current) flush(userId); };
+    window.addEventListener('pagehide', onHide);
+    window.addEventListener('online', onOnline);
+    return () => { window.removeEventListener('pagehide', onHide); window.removeEventListener('online', onOnline); };
+  }, [userId, flush]);
 
   const update = useCallback((updater: (prev: AppState) => AppState) => {
     setState(prev => {
       if (!prev) return prev;
       const next = updater(prev);
-      saveState(next);
+      if (userId) {
+        saveState(next, userKey(userId));
+        scheduleSave(next, userId);
+      }
       return next;
     });
-  }, []);
+  }, [userId, scheduleSave]);
+
+  const signOut = useCallback(async () => {
+    if (userId && pending.current) await flush(userId);
+    if (userId) clearState(userKey(userId));
+    await getSupabase().auth.signOut();
+    // Full reload on purpose: drops all in-memory workspace state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign('/login');
+  }, [userId, flush]);
+
+  const deleteAccount = useCallback(async () => {
+    const supabase = getSupabase();
+    const { error } = await supabase.rpc('delete_my_account');
+    if (error) return 'Could not delete your account. Please try again.';
+    if (userId) clearState(userKey(userId));
+    pending.current = null;
+    await supabase.auth.signOut({ scope: 'local' });
+    // Full reload on purpose: drops all in-memory workspace state.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign('/login?deleted=1');
+    return null;
+  }, [userId]);
 
   const addApplication = useCallback((app: Omit<Application, 'id' | 'createdAt' | 'updatedAt' | 'events'>) => {
     const id = generateId();
@@ -250,23 +361,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const isJobSaved = useCallback((jobId: string) => Boolean(state?.savedJobIds.includes(jobId)), [state]);
 
   const importState = useCallback((data: AppState) => {
-    setState(data);
-    saveState(data);
-  }, []);
+    update(() => data);
+  }, [update]);
 
   const clearAllData = useCallback(() => {
-    clearState();
-    const fresh = createEmptyState();
-    setState(fresh);
-    saveState(fresh);
-  }, []);
+    update(() => createEmptyState());
+  }, [update]);
 
   const alerts = useMemo(() => (state ? deriveAlerts(state) : []), [state]);
 
+  if (loadError && !state) {
+    return (
+      <div className="min-h-screen bg-[#ECE6DC] flex items-center justify-center p-6">
+        <div className="panel p-6 max-w-sm text-center">
+          <p className="text-sm text-slate-300 mb-4">{loadError}</p>
+          <button className="btn-primary" onClick={() => window.location.reload()}>Reload</button>
+        </div>
+      </div>
+    );
+  }
+
   if (!state) {
     return (
-      <div className="min-h-screen bg-[#0b0d10] flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-[#2f6fed] border-t-transparent rounded-full animate-spin" aria-label="Loading" />
+      <div className="min-h-screen bg-[#ECE6DC] flex flex-col items-center justify-center gap-3" role="status" aria-live="polite">
+        <div className="w-8 h-8 border-2 border-[#050505] border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+        <p className="text-sm text-slate-400">Loading your workspace…</p>
       </div>
     );
   }
@@ -274,6 +393,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider value={{
       state,
+      userEmail,
+      syncStatus,
+      signOut,
+      deleteAccount,
       alerts,
       isLoading: false,
       addApplication,

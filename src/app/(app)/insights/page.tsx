@@ -19,9 +19,9 @@ function rate(n: number, d: number) {
 function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number }[]; label?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="bg-[#1b2028] border border-[#2d3440] rounded-lg px-3 py-2 text-xs">
+    <div className="bg-[#E2DACD] border border-[#C9BFAE] rounded-lg px-3 py-2 text-xs">
       <p className="text-slate-300 mb-0.5">{label}</p>
-      {payload.map(p => <p key={p.name} className="text-white font-medium">{p.name}: {p.value}</p>)}
+      {payload.map(p => <p key={p.name} className="text-[#050505] font-medium">{p.name}: {p.value}</p>)}
     </div>
   );
 }
@@ -141,7 +141,7 @@ export default function InsightsPage() {
         ].map(([label, value, sub]) => (
           <div key={label} className="panel p-5">
             <p className="text-xs text-slate-500">{label}</p>
-            <p className="text-2xl font-semibold text-white mt-1 tabular-nums">{value}</p>
+            <p className="text-2xl font-semibold text-[#050505] mt-1 tabular-nums">{value}</p>
             <p className="text-xs text-slate-500 mt-1">{sub}</p>
           </div>
         ))}
@@ -149,18 +149,18 @@ export default function InsightsPage() {
 
       {stale.length > 0 && (
         <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-white">Follow up</h3>
+          <h3 className="text-sm font-semibold text-[#050505]">Follow up</h3>
           <p className="text-xs text-slate-500 mb-4">No update in {ghostedThreshold}+ days (change this in Settings). Copy a polite follow-up email, or close it as no response.</p>
-          <ul className="divide-y divide-[#222831]">
+          <ul className="divide-y divide-[#D6CDBE]">
             {stale.map(app => (
               <li key={app.id} className="flex flex-wrap items-center gap-3 py-3">
-                <span className="w-8 h-8 rounded-md flex items-center justify-center text-[10px] font-semibold text-white" style={{ backgroundColor: app.companyColor }}>{app.companyInitials.slice(0, 2)}</span>
+                <span className="w-8 h-8 rounded-md flex items-center justify-center text-[10px] font-semibold text-[#050505]" style={{ backgroundColor: app.companyColor }}>{app.companyInitials.slice(0, 2)}</span>
                 <div className="flex-1 min-w-[160px]">
-                  <p className="text-sm font-medium text-white">{app.company}</p>
+                  <p className="text-sm font-medium text-[#050505]">{app.company}</p>
                   <p className="text-xs text-slate-500">{app.role} · quiet for {daysAgo(app.updatedAt)} days</p>
                 </div>
                 <button onClick={() => copy(app)} className="btn-secondary text-xs py-1.5 px-3">
-                  {copied === app.id ? <><Check size={13} className="text-green-400" /> Copied</> : <><Copy size={13} /> Copy follow-up email</>}
+                  {copied === app.id ? <><Check size={16} className="text-green-400" /> Copied</> : <><Copy size={16} /> Copy follow-up email</>}
                 </button>
                 <button onClick={() => changeApplicationStatus(app.id, 'ghosted')} className="btn-secondary text-xs py-1.5 px-3">Mark no response</button>
               </li>
@@ -171,36 +171,36 @@ export default function InsightsPage() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-white mb-4">Applications per week</h3>
+          <h3 className="text-sm font-semibold text-[#050505] mb-4">Applications per week</h3>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={weekly} margin={{ top: 4, right: 4, bottom: 0, left: -24 }}>
-              <CartesianGrid vertical={false} stroke="#222831" />
-              <XAxis dataKey="week" tick={{ fill: '#9aa3af', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <YAxis allowDecimals={false} tick={{ fill: '#9aa3af', fontSize: 11 }} axisLine={false} tickLine={false} />
-              <Tooltip content={<ChartTooltip />} cursor={{ fill: '#181d24' }} />
-              <Bar dataKey="Applications" fill="#2f6fed" radius={[4, 4, 0, 0]} maxBarSize={36} />
+              <CartesianGrid vertical={false} stroke="#D6CDBE" />
+              <XAxis dataKey="week" tick={{ fill: '#4F4943', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <YAxis allowDecimals={false} tick={{ fill: '#4F4943', fontSize: 11 }} axisLine={false} tickLine={false} />
+              <Tooltip content={<ChartTooltip />} cursor={{ fill: '#EAE3D7' }} />
+              <Bar dataKey="Applications" fill="#050505" radius={[4, 4, 0, 0]} maxBarSize={36} />
             </BarChart>
           </ResponsiveContainer>
         </div>
 
         <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-white mb-1">Response rate by source</h3>
+          <h3 className="text-sm font-semibold text-[#050505] mb-1">Response rate by source</h3>
           <p className="text-xs text-slate-500 mb-4">{best ? `${best.source} works best for you so far (${best.rate}%).` : 'Rates become reliable after 3+ applications per source.'}</p>
           <ul className="space-y-3">
             {bySource.map(s => (
               <li key={s.source}>
                 <div className="flex justify-between text-sm mb-1">
                   <span className="text-slate-300">{s.source} <span className="text-slate-500 text-xs">· {s.total}</span></span>
-                  <span className="text-white font-medium tabular-nums">{s.rate}%</span>
+                  <span className="text-[#050505] font-medium tabular-nums">{s.rate}%</span>
                 </div>
-                <div className="h-2 bg-[#1b2028] rounded-full overflow-hidden"><div className="h-full bg-[#22a594] rounded-full" style={{ width: `${Math.max(2, s.rate)}%` }} /></div>
+                <div className="h-2 bg-[#E2DACD] rounded-full overflow-hidden"><div className="h-full bg-[#23786F] rounded-full" style={{ width: `${Math.max(2, s.rate)}%` }} /></div>
               </li>
             ))}
           </ul>
         </div>
 
         <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-white mb-4">Referrals vs cold applications</h3>
+          <h3 className="text-sm font-semibold text-[#050505] mb-4">Referrals vs cold applications</h3>
           <div className="grid grid-cols-2 gap-4">
             {[
               ['With referral', referral.yes],
@@ -208,8 +208,8 @@ export default function InsightsPage() {
             ].map(([label, d]) => {
               const v = d as { total: number; rate: number };
               return (
-                <div key={label as string} className="p-4 rounded-lg border border-[#222831] bg-[#101318]">
-                  <p className="text-2xl font-semibold text-white tabular-nums">{v.total ? `${v.rate}%` : '—'}</p>
+                <div key={label as string} className="p-4 rounded-lg border border-[#D6CDBE] bg-[#E5DED2]">
+                  <p className="text-2xl font-semibold text-[#050505] tabular-nums">{v.total ? `${v.rate}%` : '—'}</p>
                   <p className="text-sm text-slate-300 mt-1">{label as string}</p>
                   <p className="text-xs text-slate-500">{v.total} applications</p>
                 </div>
@@ -220,9 +220,9 @@ export default function InsightsPage() {
         </div>
 
         <div className="panel p-5">
-          <h3 className="text-sm font-semibold text-white mb-1">Resume versions</h3>
+          <h3 className="text-sm font-semibold text-[#050505] mb-1">Resume versions</h3>
           {byResume.length === 0 ? (
-            <p className="text-sm text-slate-500">Save resume versions in <Link href="/resume" className="text-[#6198f7] hover:underline">Resume match</Link> and pick one when adding an application to compare them here.</p>
+            <p className="text-sm text-slate-500">Save resume versions in <Link href="/resume" className="text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505]">Resume match</Link> and pick one when adding an application to compare them here.</p>
           ) : (
             <ul className="space-y-3 mt-3">
               {byResume.map(r => (

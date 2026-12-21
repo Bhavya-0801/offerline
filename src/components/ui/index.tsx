@@ -62,13 +62,13 @@ export function ProgressRing({ value, size = 120, strokeWidth = 8, className, la
 
   return (
     <div className={cn('relative inline-flex items-center justify-center', className)}>
-      <svg width={size} height={size} className="-rotate-90">
+      <svg width={size} height={size} className="-rotate-90" role="img" aria-label={`${value}%${label ? ` ${label}` : ''}`}>
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#222831"
+          stroke="#DCD3C4"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -76,7 +76,7 @@ export function ProgressRing({ value, size = 120, strokeWidth = 8, className, la
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke={value >= 75 ? '#22a06b' : value >= 50 ? '#d99a1e' : value > 0 ? '#e5484d' : '#222831'}
+          stroke={value >= 75 ? '#1F7A4D' : value >= 50 ? '#B87A0A' : value > 0 ? '#B42318' : '#D6CDBE'}
           strokeWidth={strokeWidth}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -152,7 +152,7 @@ export function StatCard({ label, value, icon, trend, trendUp, accent = 'violet'
           </span>
         )}
       </div>
-      <div className="text-2xl font-semibold text-white mb-1 tabular-nums">
+      <div className="text-2xl font-semibold text-[#050505] mb-1 tabular-nums">
         {typeof value === 'number' && animate
           ? <AnimatedNumber value={value} />
           : value}
@@ -207,7 +207,7 @@ export function StatusBadge({ status }: { status: string }) {
 export function LoadingSpinner({ size = 24 }: { size?: number }) {
   return (
     <div
-      className="border-2 border-violet-500 border-t-transparent rounded-full animate-spin"
+      className="border-2 border-[#050505] border-t-transparent rounded-full animate-spin" role="status" aria-label="Loading"
       style={{ width: size, height: size }}
     />
   );
@@ -225,7 +225,7 @@ export function SectionHeader({
   return (
     <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
       <div>
-        <h2 className="text-xl font-semibold text-white tracking-tight">{title}</h2>
+        <h2 className="text-xl font-semibold text-[#050505] tracking-tight">{title}</h2>
         {subtitle && <p className="text-sm text-slate-400 mt-1">{subtitle}</p>}
       </div>
       {action}
@@ -243,16 +243,16 @@ export function TabBar({
   onChange: (id: string) => void;
 }) {
   return (
-    <div className="flex gap-1 p-1 bg-white/3 rounded-xl border border-white/5 w-fit">
+    <div className="flex flex-wrap gap-1 p-1 bg-[#E5DED2] rounded-lg border border-[#D6CDBE] w-fit">
       {tabs.map(tab => (
         <button
           key={tab.id}
           onClick={() => onChange(tab.id)}
           className={cn(
-            'flex items-center gap-2 px-3.5 py-1.5 rounded-md text-sm font-medium transition-colors',
+            'flex items-center gap-2 px-3.5 py-1.5 rounded-[4px] text-sm font-medium transition-colors',
             active === tab.id
-              ? 'bg-[#1b2028] text-white border border-[#2d3440]'
-              : 'text-slate-400 hover:text-white border border-transparent'
+              ? 'bg-[#E2DACD] text-[#050505] border border-[#C9BFAE]'
+              : 'text-slate-400 hover:text-[#050505] border border-transparent'
           )}
         >
           {tab.icon}
@@ -276,20 +276,59 @@ export function Modal({
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg' | 'xl';
 }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = React.useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const panel = panelRef.current;
+    // Focus the first field, or the dialog itself
+    const first = panel?.querySelector<HTMLElement>('input, select, textarea, button:not([aria-label="Close"]), [href]');
+    (first || panel)?.focus();
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
+      if (e.key !== 'Tab' || !panel) return;
+      // Keep keyboard focus inside the dialog
+      const items = Array.from(panel.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])'));
+      if (items.length === 0) return;
+      const firstEl = items[0];
+      const lastEl = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+      else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = overflow;
+      previouslyFocused?.focus?.();
+    };
+  }, [open, onClose]);
+
   if (!open) return null;
   const widths = { sm: 'max-w-md', md: 'max-w-xl', lg: 'max-w-2xl', xl: 'max-w-4xl' };
 
   return (
     <>
-      <div className="fixed inset-0 bg-black/70 z-50" onClick={onClose} />
-      <div className={cn(
-        'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full bg-[#14181e] border border-[#2d3440] rounded-xl shadow-2xl z-50 overflow-hidden animate-slide-up max-w-[calc(100vw-2rem)]',
-        widths[size]
-      )}>
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/5">
-          <h2 className="text-lg font-semibold text-white">{title}</h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-white p-1" aria-label="Close">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <div className="fixed inset-0 bg-black/40 z-50 animate-fade-in" onClick={onClose} aria-hidden="true" />
+      <div
+        ref={panelRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        className={cn(
+          'fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-full bg-[#F5F1EA] border border-[#C9BFAE] rounded-xl shadow-2xl z-50 overflow-hidden animate-pop max-w-[calc(100vw-2rem)] outline-none',
+          widths[size]
+        )}
+      >
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#D6CDBE]">
+          <h2 id={titleId} className="text-lg font-semibold text-[#050505]">{title}</h2>
+          <button onClick={onClose} className="text-slate-400 hover:text-[#050505] p-1 rounded-md" aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M18 6L6 18M6 6l12 12" />
             </svg>
           </button>
@@ -300,8 +339,45 @@ export function Modal({
   );
 }
 
+/* ---------- Toasts: short, animated confirmation of what just happened ---------- */
+
+type ToastItem = { id: number; message: string; tone: 'success' | 'error' | 'info' };
+const TOAST_EVENT = 'offerline:toast';
+
+export function toast(message: string, tone: ToastItem['tone'] = 'success') {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(TOAST_EVENT, { detail: { message, tone } }));
+}
+
 export function ToastProvider() {
-  return null; // Simple implementation — toasts handled inline
+  const [items, setItems] = useState<ToastItem[]>([]);
+  useEffect(() => {
+    let n = 0;
+    const onToast = (e: Event) => {
+      const { message, tone } = (e as CustomEvent).detail as Omit<ToastItem, 'id'>;
+      const id = ++n;
+      setItems(prev => [...prev.slice(-2), { id, message, tone }]);
+      setTimeout(() => setItems(prev => prev.filter(t => t.id !== id)), 3200);
+    };
+    window.addEventListener(TOAST_EVENT, onToast);
+    return () => window.removeEventListener(TOAST_EVENT, onToast);
+  }, []);
+  return (
+    <div className="fixed bottom-20 md:bottom-6 right-4 z-[200] flex flex-col gap-2" role="status" aria-live="polite">
+      {items.map(t => (
+        <div key={t.id} className={cn(
+          'animate-pop px-4 py-2.5 rounded-lg text-sm shadow-lg border max-w-xs',
+          t.tone === 'error' ? 'bg-[#FBEAE8] border-red-500/30 text-red-400' : t.tone === 'info' ? 'bg-[#F5F1EA] border-[#C9BFAE] text-[#050505]' : 'bg-[#050505] border-[#050505] text-[#ECE6DC]'
+        )}>
+          {t.message}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function Skeleton({ className }: { className?: string }) {
+  return <div className={cn('skeleton', className)} aria-hidden="true" />;
 }
 
 export function InsightCard({

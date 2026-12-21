@@ -1,3 +1,4 @@
+import 'server-only';
 /*
  * Minimal Gemini client (REST, no SDK). Uses the free tier when GEMINI_API_KEY is set.
  * Get a key at https://aistudio.google.com/apikey and add it in Vercel → Settings → Environment Variables.
@@ -71,17 +72,3 @@ export async function generateJson<T>(prompt: string, opts: { maxOutputTokens?: 
   throw new AiError(`AI unavailable: ${lastError}`, 502);
 }
 
-/** Best-effort per-instance limiter so one visitor cannot drain the free quota. */
-const hits = new Map<string, number[]>();
-export function rateLimited(ip: string, limit = 12, windowMs = 60_000): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) || []).filter(t => now - t < windowMs);
-  recent.push(now);
-  hits.set(ip, recent);
-  if (hits.size > 5000) hits.clear();
-  return recent.length > limit;
-}
-
-export function clientIp(req: Request): string {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'anon';
-}

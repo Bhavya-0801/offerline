@@ -11,7 +11,7 @@ import type { PracticeQuestion, PracticeStatus } from '@/lib/types';
 const STATUS_OPTIONS: { value: PracticeStatus; label: string; className: string }[] = [
   { value: 'todo', label: 'To do', className: 'text-slate-400' },
   { value: 'attempted', label: 'Attempted', className: 'text-amber-400' },
-  { value: 'revisit', label: 'Revisit', className: 'text-[#6198f7]' },
+  { value: 'revisit', label: 'Revisit', className: 'text-[#050505]' },
   { value: 'solved', label: 'Solved', className: 'text-green-400' },
 ];
 
@@ -71,12 +71,12 @@ export default function PracticePage() {
             <button
               key={t}
               onClick={() => { setTrack(t); setTopic('all'); setHint(null); }}
-              className={cn('panel p-4 text-left transition-colors', track === t ? '!border-[#2f6fed]' : 'hover:border-[#2d3440]')}
+              className={cn('panel p-4 text-left transition-colors', track === t ? '!border-[#050505]' : 'hover:border-[#C9BFAE]')}
               aria-pressed={track === t}
             >
-              <p className="text-sm font-medium text-white">{TRACK_LABELS[t]}</p>
+              <p className="text-sm font-medium text-[#050505]">{TRACK_LABELS[t]}</p>
               <p className="text-xs text-slate-500 mt-0.5">{s.solved} / {s.total} done</p>
-              <div className="h-1 bg-[#1b2028] rounded-full mt-3 overflow-hidden"><div className="h-full bg-[#2f6fed] rounded-full" style={{ width: `${pct}%` }} /></div>
+              <div className="h-1 bg-[#E2DACD] rounded-full mt-3 overflow-hidden"><div className="h-full bg-[#050505] rounded-full" style={{ width: `${pct}%` }} /></div>
             </button>
           );
         })}
@@ -84,7 +84,7 @@ export default function PracticePage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px] max-w-xs">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+          <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
           <input className="input pl-9" value={q} onChange={e => setQ(e.target.value)} placeholder="Search questions" aria-label="Search questions" />
         </div>
         <select className="input w-auto" value={topic} onChange={e => setTopic(e.target.value)} aria-label="Topic">
@@ -100,7 +100,7 @@ export default function PracticePage() {
         )}
       </div>
 
-      <div className="rounded-xl overflow-hidden border border-[#222831]">
+      <div className="rounded-xl overflow-hidden border border-[#D6CDBE]">
         <table className="data-table">
           <thead>
             <tr>
@@ -123,15 +123,15 @@ export default function PracticePage() {
                     <td>
                       <div className="flex items-start gap-2">
                         {item.url ? (
-                          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-white hover:text-[#8fb4fb] inline-flex items-center gap-1.5">
-                            {item.title} <ExternalLink size={12} className="text-slate-500" />
+                          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-[#050505] hover:text-[#050505] inline-flex items-center gap-1.5">
+                            {item.title} <ExternalLink size={14} className="text-slate-500" />
                           </a>
                         ) : (
-                          <span className="text-white">{item.title}</span>
+                          <span className="text-[#050505]">{item.title}</span>
                         )}
                         {item.hint && (
                           <button onClick={() => setHint(hint === item.id ? null : item.id)} className="text-slate-500 hover:text-amber-300 flex-shrink-0 mt-0.5" aria-label="Show hint">
-                            <Lightbulb size={14} />
+                            <Lightbulb size={16} />
                           </button>
                         )}
                       </div>
@@ -161,7 +161,7 @@ export default function PracticePage() {
         </table>
       </div>
       {track !== 'dsa' && (
-        <p className="text-xs text-slate-500">Want feedback on your spoken answers? Run them in <a href="/interviews" className="text-[#6198f7] hover:underline">Mock interviews</a>.</p>
+        <p className="text-xs text-slate-500">Want feedback on your spoken answers? Run them in <a href="/interviews" className="text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505]">Mock interviews</a>.</p>
       )}
     </div>
   );

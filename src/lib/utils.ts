@@ -100,7 +100,8 @@ export function scoreBg(score: number): string {
   return 'bg-red-500';
 }
 
-const COMPANY_PALETTE = ['#2f6fed', '#22a594', '#d99a1e', '#e5484d', '#6b7a90', '#3fa34d', '#d0632f', '#4b8fb5'];
+// Muted tints that keep ink (#050505) text above 7:1 contrast
+const COMPANY_PALETTE = ['#D8C7AE', '#C6D1BF', '#C9D3DB', '#DCCFC0', '#D4C9D8', '#E0D3A8', '#CBD8D2', '#DDC3B8'];
 
 /** Stable colour for a company name (used for its initials avatar). */
 export function companyColor(name: string): string {

@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/inter';
 import '@fontsource-variable/jetbrains-mono';
 import './globals.css';
+import { CookieBanner } from '@/components/cookie-banner';
+import { ToastProvider } from '@/components/ui';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://placement-os-zeta.vercel.app'),
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0b0d10',
+  themeColor: '#ECE6DC',
   width: 'device-width',
   initialScale: 1,
 };
@@ -29,7 +31,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <a href="#main" className="skip-link">Skip to content</a>
+        {children}
+        <ToastProvider />
+        <CookieBanner />
+      </body>
     </html>
   );
 }

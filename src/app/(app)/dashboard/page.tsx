@@ -24,7 +24,7 @@ function Funnel({ applications }: { applications: Application[] }) {
     { name: 'Offer', value: applications.filter(a => a.status === 'offer').length },
   ];
   const max = rows[0].value || 1;
-  const shades = ['#2f6fed', '#3b7bf5', '#6198f7', '#22a06b'];
+  const shades = ['#050505', '#1F1F1F', '#050505', '#1F7A4D'];
 
   if (rows[0].value === 0) {
     return <p className="text-sm text-slate-500 py-6">Your funnel appears once you mark an application as applied.</p>;
@@ -40,10 +40,10 @@ function Funnel({ applications }: { applications: Application[] }) {
               <span className="text-slate-300">{row.name}</span>
               <span className="flex items-center gap-3">
                 {conv !== null && <span className="text-xs text-slate-500">{conv}% of previous</span>}
-                <span className="font-semibold text-white tabular-nums w-6 text-right">{row.value}</span>
+                <span className="font-semibold text-[#050505] tabular-nums w-6 text-right">{row.value}</span>
               </span>
             </div>
-            <div className="h-2.5 bg-[#1b2028] rounded-full overflow-hidden">
+            <div className="h-2.5 bg-[#E2DACD] rounded-full overflow-hidden">
               <div className="h-full rounded-full transition-all duration-700" style={{ width: `${row.value ? Math.max((row.value / max) * 100, 3) : 0}%`, background: shades[i] }} />
             </div>
           </div>
@@ -67,13 +67,13 @@ function Upcoming({ events }: { events: CalendarEvent[] }) {
   if (upcoming.length === 0) {
     return (
       <p className="text-sm text-slate-500">
-        Nothing scheduled. <Link href="/calendar" className="text-[#6198f7] hover:underline">Add an event</Link>
+        Nothing scheduled. <Link href="/calendar" className="text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505]">Add an event</Link>
       </p>
     );
   }
 
   return (
-    <ul className="divide-y divide-[#222831]">
+    <ul className="divide-y divide-[#D6CDBE]">
       {upcoming.map(event => {
         const days = daysUntil(event.date);
         const d = new Date(event.date + 'T00:00:00');
@@ -81,10 +81,10 @@ function Upcoming({ events }: { events: CalendarEvent[] }) {
           <li key={event.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
             <div className="text-center w-10 flex-shrink-0">
               <p className="text-[10px] uppercase text-slate-500">{d.toLocaleDateString('en-IN', { month: 'short' })}</p>
-              <p className="text-base font-semibold text-white leading-tight">{d.getDate()}</p>
+              <p className="text-base font-semibold text-[#050505] leading-tight">{d.getDate()}</p>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-white truncate">{event.title}</p>
+              <p className="text-sm font-medium text-[#050505] truncate">{event.title}</p>
               <p className="text-xs text-slate-500">
                 {typeLabels[event.type] || 'Event'}
                 {event.company ? ` · ${event.company}` : ''}
@@ -166,11 +166,11 @@ export default function DashboardPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm text-slate-500">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">{greeting}, {firstName}</h1>
+          <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">{greeting}, {firstName}</h1>
         </div>
         <div className="flex gap-2">
-          <Link href="/jobs" className="btn-secondary text-sm"><Search size={15} /> Find jobs</Link>
-          <Link href="/applications?new=1" className="btn-primary text-sm"><Plus size={15} /> Add application</Link>
+          <Link href="/jobs" className="btn-secondary text-sm"><Search size={16} /> Find jobs</Link>
+          <Link href="/applications?new=1" className="btn-primary text-sm"><Plus size={16} /> Add application</Link>
         </div>
       </div>
 
@@ -178,11 +178,11 @@ export default function DashboardPage() {
         <div className="panel p-5">
           <div className="flex items-center justify-between mb-3">
             <div>
-              <h2 className="text-sm font-semibold text-white">Get set up</h2>
+              <h2 className="text-sm font-semibold text-[#050505]">Get set up</h2>
               <p className="text-xs text-slate-500">{checklistDone} of {checklist.length} done</p>
             </div>
-            <div className="w-32 h-1.5 bg-[#1b2028] rounded-full overflow-hidden">
-              <div className="h-full bg-[#2f6fed] rounded-full" style={{ width: `${(checklistDone / checklist.length) * 100}%` }} />
+            <div className="w-32 h-1.5 bg-[#E2DACD] rounded-full overflow-hidden">
+              <div className="h-full bg-[#050505] rounded-full" style={{ width: `${(checklistDone / checklist.length) * 100}%` }} />
             </div>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2">
@@ -192,10 +192,10 @@ export default function DashboardPage() {
                 href={item.href}
                 className={cn(
                   'flex items-start gap-2 p-3 rounded-lg border text-sm transition-colors',
-                  item.done ? 'border-[#222831] text-slate-500' : 'border-[#2d3440] text-slate-200 hover:border-[#2f6fed]'
+                  item.done ? 'border-[#D6CDBE] text-slate-500' : 'border-[#C9BFAE] text-slate-200 hover:border-[#050505]'
                 )}
               >
-                {item.done ? <CheckCircle2 size={16} className="text-[#22a06b] flex-shrink-0 mt-0.5" /> : <Circle size={16} className="text-slate-600 flex-shrink-0 mt-0.5" />}
+                {item.done ? <CheckCircle2 size={16} className="text-[#17603C] flex-shrink-0 mt-0.5" /> : <Circle size={16} className="text-slate-600 flex-shrink-0 mt-0.5" />}
                 <span className={cn(item.done && 'line-through')}>{item.label}</span>
               </Link>
             ))}
@@ -204,10 +204,10 @@ export default function DashboardPage() {
       )}
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label={`Active applications${stats.shortlist ? ` · ${stats.shortlist} shortlisted` : ''}`} value={stats.active} icon={<Briefcase size={17} />} accent="violet" />
-        <StatCard label="Reached assessment" value={stats.oa} icon={<Award size={17} />} accent="cyan" />
-        <StatCard label="Reached interview" value={stats.interviews} icon={<MessageSquare size={17} />} accent="amber" />
-        <StatCard label="Offers" value={stats.offers} icon={<Trophy size={17} />} accent="green" />
+        <StatCard label={`Active applications${stats.shortlist ? ` · ${stats.shortlist} shortlisted` : ''}`} value={stats.active} icon={<Briefcase size={18} />} accent="violet" />
+        <StatCard label="Reached assessment" value={stats.oa} icon={<Award size={18} />} accent="cyan" />
+        <StatCard label="Reached interview" value={stats.interviews} icon={<MessageSquare size={18} />} accent="amber" />
+        <StatCard label="Offers" value={stats.offers} icon={<Trophy size={18} />} accent="green" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -215,20 +215,20 @@ export default function DashboardPage() {
           <section className="panel p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-base font-semibold text-white">Application funnel</h2>
+                <h2 className="text-base font-semibold text-[#050505]">Application funnel</h2>
                 <p className="text-xs text-slate-500">
                   {stats.responseRate !== null ? `${stats.responseRate}% of applications got a response` : 'How far your applications get'}
                 </p>
               </div>
-              <Link href="/insights" className="text-xs text-[#6198f7] hover:underline flex items-center gap-1">Insights <ChevronRight size={12} /></Link>
+              <Link href="/insights" className="text-xs text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505] flex items-center gap-1">Insights <ChevronRight size={14} /></Link>
             </div>
             <Funnel applications={applications} />
           </section>
 
           <section className="panel p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold text-white">Recently updated</h2>
-              <Link href="/applications" className="text-xs text-[#6198f7] hover:underline flex items-center gap-1">All applications <ChevronRight size={12} /></Link>
+              <h2 className="text-base font-semibold text-[#050505]">Recently updated</h2>
+              <Link href="/applications" className="text-xs text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505] flex items-center gap-1">All applications <ChevronRight size={14} /></Link>
             </div>
             {recent.length === 0 ? (
               <div className="py-8 text-center">
@@ -239,15 +239,15 @@ export default function DashboardPage() {
                 </div>
               </div>
             ) : (
-              <ul className="divide-y divide-[#222831]">
+              <ul className="divide-y divide-[#D6CDBE]">
                 {recent.map(app => (
                   <li key={app.id}>
-                    <Link href={`/applications?open=${app.id}`} className="flex items-center gap-3 py-2.5 hover:bg-[#181d24] -mx-2 px-2 rounded-md">
-                      <span className="w-8 h-8 rounded-md flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
+                    <Link href={`/applications?open=${app.id}`} className="flex items-center gap-3 py-2.5 hover:bg-[#EAE3D7] -mx-2 px-2 rounded-md">
+                      <span className="w-8 h-8 rounded-md flex items-center justify-center text-[11px] font-semibold text-[#050505] flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
                         {app.companyInitials.slice(0, 2)}
                       </span>
                       <span className="flex-1 min-w-0">
-                        <span className="block text-sm font-medium text-white truncate">{app.company}</span>
+                        <span className="block text-sm font-medium text-[#050505] truncate">{app.company}</span>
                         <span className="block text-xs text-slate-500 truncate">{app.role} · updated {formatDateShort(app.updatedAt)}</span>
                       </span>
                       <StatusBadge status={app.status} />
@@ -263,10 +263,10 @@ export default function DashboardPage() {
           <section className="panel p-5">
             <div className="flex items-center justify-between mb-4">
               <div>
-                <h2 className="text-base font-semibold text-white">Readiness</h2>
+                <h2 className="text-base font-semibold text-[#050505]">Readiness</h2>
                 <p className="text-xs text-slate-500 truncate max-w-[200px]">{targetRoles.map(r => r.title).join(', ')}</p>
               </div>
-              <Link href="/readiness" className="text-xs text-[#6198f7] hover:underline">Details</Link>
+              <Link href="/readiness" className="text-xs text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505]">Details</Link>
             </div>
             <div className="flex justify-center mb-5">
               <ProgressRing value={readiness} size={116} label="Average" />
@@ -278,22 +278,22 @@ export default function DashboardPage() {
 
           <section className="panel p-5">
             <div className="flex items-center justify-between mb-3">
-              <h2 className="text-base font-semibold text-white">Upcoming</h2>
-              <Link href="/calendar" className="text-xs text-[#6198f7] hover:underline">Calendar</Link>
+              <h2 className="text-base font-semibold text-[#050505]">Upcoming</h2>
+              <Link href="/calendar" className="text-xs text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505]">Calendar</Link>
             </div>
             <Upcoming events={calendarEvents} />
           </section>
 
           <section className="panel p-5">
-            <h2 className="text-base font-semibold text-white mb-3 flex items-center gap-2"><Bell size={15} /> Needs attention</h2>
+            <h2 className="text-base font-semibold text-[#050505] mb-3 flex items-center gap-2"><Bell size={16} /> Needs attention</h2>
             {alerts.length === 0 ? (
               <p className="text-sm text-slate-500">Nothing urgent right now.</p>
             ) : (
               <ul className="space-y-2">
                 {alerts.slice(0, 5).map(a => (
                   <li key={a.id}>
-                    <Link href={a.link || '/dashboard'} className="flex items-start gap-2 text-sm hover:text-white text-slate-300">
-                      <AlertTriangle size={14} className={cn('mt-0.5 flex-shrink-0', a.type === 'warning' ? 'text-amber-400' : 'text-[#6198f7]')} />
+                    <Link href={a.link || '/dashboard'} className="flex items-start gap-2 text-sm hover:text-[#050505] text-slate-300">
+                      <AlertTriangle size={16} className={cn('mt-0.5 flex-shrink-0', a.type === 'warning' ? 'text-amber-400' : 'text-[#050505]')} />
                       <span>{a.title}<span className="block text-xs text-slate-500">{a.message}</span></span>
                     </Link>
                   </li>

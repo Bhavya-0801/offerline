@@ -165,7 +165,7 @@ export default function CalendarPage() {
               className="btn-secondary text-xs flex items-center gap-2"
               title="Download iCal file for Google Calendar / Apple Calendar"
             >
-              <Download size={14} />
+              <Download size={16} />
               Export .ics
             </button>
             <button
@@ -175,7 +175,7 @@ export default function CalendarPage() {
               }}
               className="btn-primary text-xs flex items-center gap-2"
             >
-              <Plus size={14} />
+              <Plus size={16} />
               Add Event
             </button>
           </div>
@@ -191,7 +191,7 @@ export default function CalendarPage() {
               <Briefcase size={16} />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{interviewsCount}</div>
+          <div className="text-2xl font-bold text-[#050505] mt-2">{interviewsCount}</div>
           <div className="text-xs text-slate-400 mt-1">Interview rounds on your calendar</div>
         </div>
 
@@ -202,7 +202,7 @@ export default function CalendarPage() {
               <CalendarIcon size={16} />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{oaCount}</div>
+          <div className="text-2xl font-bold text-[#050505] mt-2">{oaCount}</div>
           <div className="text-xs text-slate-400 mt-1">Online tests & coding challenges</div>
         </div>
 
@@ -213,7 +213,7 @@ export default function CalendarPage() {
               <Bell size={16} />
             </span>
           </div>
-          <div className="text-2xl font-bold text-white mt-2">{pendingTasks}</div>
+          <div className="text-2xl font-bold text-[#050505] mt-2">{pendingTasks}</div>
           <div className="text-xs text-slate-400 mt-1">Pending actions and deadlines</div>
         </div>
       </div>
@@ -228,8 +228,8 @@ export default function CalendarPage() {
               className={cn(
                 'px-3 py-1.5 rounded-lg font-medium transition-colors capitalize whitespace-nowrap',
                 filterType === t
-                  ? 'bg-violet-600 text-white'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-violet-600 text-[#ECE6DC]'
+                  : 'text-slate-400 hover:text-[#050505] hover:bg-black/5'
               )}
             >
               {t === 'all' ? 'All Events' : t === 'oa' ? 'OA Tests' : t}
@@ -240,24 +240,24 @@ export default function CalendarPage() {
         <div className="flex items-center gap-2">
           <button
             onClick={goToToday}
-            className="px-3 py-1.5 text-xs text-slate-300 hover:text-white bg-white/5 rounded-lg border border-white/10"
+            className="px-3 py-1.5 text-xs text-slate-300 hover:text-[#050505] bg-black/5 rounded-lg border border-black/10"
           >
             Today
           </button>
           <div className="flex items-center gap-1">
             <button
               onClick={prevMonth}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg"
+              className="p-1.5 text-slate-400 hover:text-[#050505] hover:bg-black/5 rounded-lg"
               title="Previous Month"
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="text-xs font-semibold text-white px-2 min-w-[110px] text-center">
+            <span className="text-xs font-semibold text-[#050505] px-2 min-w-[110px] text-center">
               {monthName} {year}
             </span>
             <button
               onClick={nextMonth}
-              className="p-1.5 text-slate-400 hover:text-white hover:bg-white/5 rounded-lg"
+              className="p-1.5 text-slate-400 hover:text-[#050505] hover:bg-black/5 rounded-lg"
               title="Next Month"
             >
               <ChevronRight size={16} />
@@ -283,7 +283,7 @@ export default function CalendarPage() {
           <div className="grid grid-cols-7 gap-1.5">
             {/* Empty slots for month start offset */}
             {Array.from({ length: firstDayIndex }).map((_, i) => (
-              <div key={`empty-${i}`} className="min-h-[80px] p-1 rounded-xl bg-white/[0.01] opacity-20" />
+              <div key={`empty-${i}`} className="min-h-[80px] p-1 rounded-xl bg-black/[0.01] opacity-20" />
             ))}
 
             {/* Days in Month */}
@@ -301,9 +301,9 @@ export default function CalendarPage() {
                   className={cn(
                     'min-h-[85px] p-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between text-left group',
                     isSelected
-                      ? 'border-[#2f6fed] bg-[#2f6fed]/10'
-                      : 'border-white/5 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]',
-                    isToday && !isSelected && 'border-[#3a4351]'
+                      ? 'border-[#050505] bg-[#050505]/10'
+                      : 'border-black/5 bg-black/[0.02] hover:border-black/20 hover:bg-black/[0.04]',
+                    isToday && !isSelected && 'border-[#A89C88]'
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -311,16 +311,16 @@ export default function CalendarPage() {
                       className={cn(
                         'text-xs font-semibold rounded-full w-6 h-6 flex items-center justify-center',
                         isToday
-                          ? 'bg-[#2f6fed] text-white font-bold'
+                          ? 'bg-[#050505] text-[#ECE6DC] font-bold'
                           : isSelected
-                          ? 'bg-violet-600 text-white'
+                          ? 'bg-violet-600 text-[#ECE6DC]'
                           : 'text-slate-300'
                       )}
                     >
                       {dayNum}
                     </span>
                     {dayEvents.length > 0 && (
-                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-white/10 text-slate-300 font-mono">
+                      <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-black/10 text-slate-300 font-mono">
                         {dayEvents.length}
                       </span>
                     )}
@@ -358,9 +358,9 @@ export default function CalendarPage() {
 
         {/* Selected Day Agenda */}
         <div className="panel p-5 flex flex-col h-full">
-          <div className="flex items-center justify-between pb-3 border-b border-white/5">
+          <div className="flex items-center justify-between pb-3 border-b border-black/5">
             <div>
-              <h3 className="text-sm font-semibold text-white">
+              <h3 className="text-sm font-semibold text-[#050505]">
                 {new Date(selectedDate + 'T00:00:00').toLocaleDateString('default', {
                   weekday: 'short',
                   month: 'short',
@@ -377,7 +377,7 @@ export default function CalendarPage() {
                 setDate(selectedDate);
                 setAddModalOpen(true);
               }}
-              className="p-1.5 text-violet-400 hover:text-white hover:bg-violet-600/20 rounded-lg transition-colors"
+              className="p-1.5 text-violet-400 hover:text-[#050505] hover:bg-violet-600/20 rounded-lg transition-colors"
               title="Add event for this day"
             >
               <Plus size={16} />
@@ -401,7 +401,7 @@ export default function CalendarPage() {
                     key={evt.id}
                     className={cn(
                       'p-3 rounded-xl border transition-all',
-                      evt.completed ? 'opacity-50 bg-white/[0.01]' : 'bg-white/[0.03]',
+                      evt.completed ? 'opacity-50 bg-black/[0.01]' : 'bg-black/[0.03]',
                       cfg.border
                     )}
                   >
@@ -420,7 +420,7 @@ export default function CalendarPage() {
                           </button>
                         )}
                         <div>
-                          <p className={cn('text-sm font-semibold text-white', evt.completed && 'line-through text-slate-400')}>
+                          <p className={cn('text-sm font-semibold text-[#050505]', evt.completed && 'line-through text-slate-400')}>
                             {evt.title}
                           </p>
                           {evt.company && (
@@ -435,20 +435,20 @@ export default function CalendarPage() {
                           className="text-slate-500 hover:text-red-400 p-1 transition-colors"
                           title="Delete event"
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={16} />
                         </button>
                       )}
                     </div>
 
                     {evt.time && (
                       <div className="flex items-center gap-1.5 text-xs text-slate-400 mt-2">
-                        <Clock size={12} />
+                        <Clock size={14} />
                         <span>{evt.time}</span>
                       </div>
                     )}
 
                     {evt.description && (
-                      <p className="text-xs text-slate-400 mt-2 bg-white/5 p-2 rounded-lg">
+                      <p className="text-xs text-slate-400 mt-2 bg-black/5 p-2 rounded-lg">
                         {evt.description}
                       </p>
                     )}
@@ -547,11 +547,11 @@ export default function CalendarPage() {
             />
           </div>
 
-          <div className="flex justify-end gap-3 pt-3 border-t border-white/5">
+          <div className="flex justify-end gap-3 pt-3 border-t border-black/5">
             <button
               type="button"
               onClick={() => setAddModalOpen(false)}
-              className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-white bg-white/5"
+              className="px-4 py-2 rounded-xl text-xs text-slate-400 hover:text-[#050505] bg-black/5"
             >
               Cancel
             </button>

@@ -1,5 +1,7 @@
 import { extractText, getDocumentProxy } from 'unpdf';
 import mammoth from 'mammoth';
+import { requireUser } from '@/lib/supabase/server';
+import { isRateLimited, tooMany } from '@/lib/server/rate-limit';
 
 export const runtime = 'nodejs';
 
@@ -7,6 +9,9 @@ const MAX_BYTES = 4 * 1024 * 1024; // Vercel caps request bodies at 4.5 MB
 
 /** POST multipart/form-data with `file` (PDF, DOCX or TXT). Returns the plain text. Nothing is stored. */
 export async function POST(req: Request) {
+  const who = await requireUser(req);
+  if (who instanceof Response) return who;
+  if (await isRateLimited(req, 'resume-parse', 10, 60, who.supabase)) return tooMany();
   let form: FormData;
   try {
     form = await req.formData();

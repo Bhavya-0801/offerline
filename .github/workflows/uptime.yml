@@ -1,0 +1,26 @@
+name: Uptime
+
+# Checks the live site every 15 minutes. A failed run means the site or database is down;
+# GitHub emails the repository owner about failed workflow runs.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Home page responds
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://placement-os-zeta.vercel.app/)
+          echo "Home page: $code"; test "$code" = "200"
+      - name: Health endpoint (app + database)
+        run: |
+          body=$(curl -sf --max-time 20 https://placement-os-zeta.vercel.app/api/health) || { echo "Health check failed"; exit 1; }
+          echo "$body"
+          echo "$body" | grep -q '"status":"ok"'

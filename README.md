@@ -18,7 +18,11 @@ Live: https://placement-os-zeta.vercel.app
 | Insights | Response rate by source, referral vs cold, weekly activity, follow-up email templates |
 | Calendar | Month view, `.ics` export with reminders |
 
-All user data is stored in the browser (localStorage). Back up and restore from Settings.
+Accounts and data are stored in Supabase (Mumbai region) with row-level security; each user can only access their own workspace. Users can export, restore and permanently delete their data from Settings.
+
+## Backend
+
+Supabase project `offerline`. Schema and policies: `supabase/migrations`. Operations, monitoring, rollback and security notes: [`docs/RUNBOOK.md`](docs/RUNBOOK.md).
 
 ## Environment variables (all optional)
 
@@ -39,8 +43,10 @@ Without them, everything else works.
 ## Development
 
 ```bash
-npm install
-npm run dev
+npm install --legacy-peer-deps
+npm run dev        # http://localhost:3000
+npm test           # unit tests (Vitest)
+npm run lint && npm run typecheck
 npm run build
 ```
 

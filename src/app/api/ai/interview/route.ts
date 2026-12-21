@@ -1,4 +1,6 @@
-import { AiError, clientIp, generateJson, rateLimited } from '@/lib/server/gemini';
+import { AiError, generateJson } from '@/lib/server/gemini';
+import { requireUser } from '@/lib/supabase/server';
+import { globalCapReached, isRateLimited, tooMany } from '@/lib/server/rate-limit';
 
 export interface AiAnswerReview {
   score: number;
@@ -10,9 +12,10 @@ export interface AiAnswerReview {
 }
 
 export async function POST(req: Request) {
-  if (rateLimited(clientIp(req))) {
-    return Response.json({ error: 'Too many requests. Wait a minute and try again.' }, { status: 429 });
-  }
+  const who = await requireUser(req);
+  if (who instanceof Response) return who;
+  if (await isRateLimited(req, 'ai-interview', 12, 60, who.supabase)) return tooMany();
+  if (await globalCapReached('ai-daily', 400)) return tooMany('Daily AI limit reached for the site. Try again tomorrow.');
   let body: { question?: unknown; answer?: unknown; type?: unknown; role?: unknown };
   try {
     body = await req.json();

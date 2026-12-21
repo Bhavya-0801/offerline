@@ -73,43 +73,62 @@ export function parseState(raw: unknown): AppState | null {
   return normalise(obj as Partial<AppState> & Record<string, unknown>);
 }
 
-export function loadState(): AppState | null {
-  if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) return parseState(JSON.parse(raw));
+/** Local cache key for one signed-in user (keeps accounts apart on a shared computer). */
+export function userKey(userId: string) {
+  return `${STORAGE_KEY}:${userId}`;
+}
 
-    // Migrate from PlacementOS. The old app seeded a fake demo student; that data is discarded.
-    const legacy = localStorage.getItem(LEGACY_KEY);
-    if (legacy) {
-      const parsed = JSON.parse(legacy) as Record<string, unknown>;
-      localStorage.removeItem(LEGACY_KEY);
-      if (parsed && parsed.demoMode === false) {
-        const migrated = parseState(parsed);
-        if (migrated) {
-          saveState(migrated);
-          return migrated;
-        }
-      }
-    }
-    return null;
+function readKey(key: string): AppState | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? parseState(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
 }
 
-export function saveState(state: AppState): void {
+export function loadState(key: string = STORAGE_KEY): AppState | null {
+  if (typeof window === 'undefined') return null;
+  return readKey(key);
+}
+
+/**
+ * Data saved before accounts existed (Offerline local mode, or PlacementOS without demo data).
+ * Returned once so it can be moved into the user's account, then removed from the browser.
+ */
+export function takeLegacyState(): AppState | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const local = readKey(STORAGE_KEY);
+    if (local) {
+      localStorage.removeItem(STORAGE_KEY);
+      return local;
+    }
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      localStorage.removeItem(LEGACY_KEY);
+      const parsed = JSON.parse(legacy) as Record<string, unknown>;
+      if (parsed && parsed.demoMode === false) return parseState(parsed);
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+export function saveState(state: AppState, key: string = STORAGE_KEY): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(key, JSON.stringify(state));
   } catch {
     console.warn('Offerline: could not save to localStorage (storage full or blocked).');
   }
 }
 
-export function clearState(): void {
+export function clearState(key?: string): void {
   if (typeof window === 'undefined') return;
   try {
+    if (key) localStorage.removeItem(key);
     localStorage.removeItem(STORAGE_KEY);
     localStorage.removeItem(LEGACY_KEY);
   } catch {

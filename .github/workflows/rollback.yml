@@ -1,0 +1,31 @@
+name: Rollback
+
+# Emergency rollback: reverts main to the state of an earlier, known-good commit by adding
+# a revert commit (history is kept). Vercel then deploys it automatically.
+# Faster option for a bad deploy: Vercel dashboard → Deployments → previous deployment → "Instant Rollback".
+on:
+  workflow_dispatch:
+    inputs:
+      good_sha:
+        description: 'Commit SHA to return to (the last good deploy)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Revert to known-good commit
+        env:
+          GOOD: ${{ inputs.good_sha }}
+        run: |
+          git config user.name "rollback-bot"
+          git config user.email "rollback-bot@users.noreply.github.com"
+          git cat-file -e "$GOOD^{commit}"
+          git revert --no-edit "$GOOD"..HEAD
+          git push origin HEAD:main

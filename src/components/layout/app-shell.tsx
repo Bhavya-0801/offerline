@@ -17,11 +17,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#0b0d10]">
+    <div className="min-h-screen bg-[#ECE6DC]">
       <Sidebar mobileOpen={mobileOpen} onMobileClose={() => setMobileOpen(false)} />
       <div className="main-content">
         <TopBar onMenuClick={() => setMobileOpen(true)} />
-        <main className="px-4 md:px-8 py-6 max-w-[1400px]">
+        <main id="main" tabIndex={-1} className="px-4 md:px-8 py-6 max-w-[1400px] outline-none">
           {children}
         </main>
       </div>

@@ -8,7 +8,7 @@ import {
   CalendarPlus, FileText, Users, MapPin, Send,
 } from 'lucide-react';
 import { useApp } from '@/lib/context';
-import { StatusBadge, EmptyState, Modal, TabBar } from '@/components/ui';
+import { StatusBadge, EmptyState, Modal, TabBar, toast } from '@/components/ui';
 import {
   cn, formatDate, formatDateShort, daysUntil, daysAgo, getStatusLabel, getSourceLabel,
   companyColor, getInitials, todayISO,
@@ -19,8 +19,8 @@ import type { Application, ApplicationStatus, ApplicationSource, JobType } from 
 const STATUSES: ApplicationStatus[] = ['saved', 'applied', 'assessment', 'oa-cleared', 'interview', 'hr', 'offer', 'rejected', 'ghosted'];
 
 const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  saved: '#7b8595', applied: '#3b7bf5', assessment: '#d99a1e', 'oa-cleared': '#22a594',
-  interview: '#6198f7', hr: '#d05a82', offer: '#22a06b', rejected: '#e5484d', ghosted: '#636c79',
+  saved: '#8A8275', applied: '#1F1F1F', assessment: '#B87A0A', 'oa-cleared': '#23786F',
+  interview: '#050505', hr: '#d05a82', offer: '#1F7A4D', rejected: '#B42318', ghosted: '#625B52',
 };
 
 const SOURCES: ApplicationSource[] = ['campus', 'linkedin', 'company-career', 'referral', 'internshala', 'naukri', 'indeed', 'other'];
@@ -110,6 +110,7 @@ function ApplicationForm({ existing, onDone }: { existing?: Application; onDone:
     } else {
       addApplication({ ...payload, status: form.status });
     }
+    toast(existing ? 'Changes saved' : `${payload.company} added`);
     onDone();
   };
 
@@ -172,11 +173,11 @@ function ApplicationForm({ existing, onDone }: { existing?: Application; onDone:
 
       <div className="flex flex-wrap items-center gap-5">
         <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-300">
-          <input type="checkbox" checked={form.referral} onChange={e => set('referral', e.target.checked)} className="w-4 h-4 accent-[#2f6fed]" />
+          <input type="checkbox" checked={form.referral} onChange={e => set('referral', e.target.checked)} className="w-4 h-4 accent-[#050505]" />
           Referred by someone
         </label>
         <label className="flex items-center gap-2 cursor-pointer text-sm text-slate-300">
-          <input type="checkbox" checked={form.remote} onChange={e => set('remote', e.target.checked)} className="w-4 h-4 accent-[#2f6fed]" />
+          <input type="checkbox" checked={form.remote} onChange={e => set('remote', e.target.checked)} className="w-4 h-4 accent-[#050505]" />
           Remote
         </label>
       </div>
@@ -252,18 +253,18 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
       <aside className="drawer" role="dialog" aria-label={`${app.company} application`}>
         <div className="flex items-start justify-between mb-5">
           <div className="flex items-center gap-3 min-w-0">
-            <span className="w-11 h-11 rounded-lg flex items-center justify-center text-sm font-semibold text-white flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
+            <span className="w-11 h-11 rounded-lg flex items-center justify-center text-sm font-semibold text-[#050505] flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
               {app.companyInitials.slice(0, 2)}
             </span>
             <div className="min-w-0">
-              <h2 className="text-lg font-semibold text-white truncate">{app.company}</h2>
+              <h2 className="text-lg font-semibold text-[#050505] truncate">{app.company}</h2>
               <p className="text-sm text-slate-400 truncate">{app.role}</p>
             </div>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={onEdit} className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-[#1b2028]" aria-label="Edit"><Pencil size={16} /></button>
-            <button onClick={() => setConfirmDelete(true)} className="p-2 rounded-md text-slate-400 hover:text-red-400 hover:bg-[#1b2028]" aria-label="Delete"><Trash2 size={16} /></button>
-            <button onClick={onClose} className="p-2 rounded-md text-slate-400 hover:text-white hover:bg-[#1b2028]" aria-label="Close"><X size={18} /></button>
+            <button onClick={onEdit} className="p-2 rounded-md text-slate-400 hover:text-[#050505] hover:bg-[#E2DACD]" aria-label="Edit"><Pencil size={16} /></button>
+            <button onClick={() => setConfirmDelete(true)} className="p-2 rounded-md text-slate-400 hover:text-red-400 hover:bg-[#E2DACD]" aria-label="Delete"><Trash2 size={16} /></button>
+            <button onClick={onClose} className="p-2 rounded-md text-slate-400 hover:text-[#050505] hover:bg-[#E2DACD]" aria-label="Close"><X size={18} /></button>
           </div>
         </div>
 
@@ -271,7 +272,7 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
           <div className="mb-5 p-3 rounded-lg border border-red-500/30 bg-red-500/5">
             <p className="text-sm text-red-300 mb-2">Delete this application and its calendar events? This can&apos;t be undone.</p>
             <div className="flex gap-2">
-              <button className="btn-secondary text-xs py-1.5 px-3 !border-red-500/50 !text-red-300" onClick={() => { deleteApplication(app.id); onClose(); }}>Delete</button>
+              <button className="btn-secondary text-xs py-1.5 px-3 !border-red-500/50 !text-red-300" onClick={() => { deleteApplication(app.id); toast(`${app.company} deleted`); onClose(); }}>Delete</button>
               <button className="btn-secondary text-xs py-1.5 px-3" onClick={() => setConfirmDelete(false)}>Keep</button>
             </div>
           </div>
@@ -298,9 +299,9 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
             ...(app.deadline ? [['Deadline', `${formatDate(app.deadline)}${daysUntil(app.deadline) >= 0 ? ` (${daysUntil(app.deadline)}d left)` : ' (passed)'}`]] : []),
             ...(app.resumeName ? [['Resume', app.resumeName]] : []),
           ].map(([k, v]) => (
-            <div key={k} className="bg-[#14181e] border border-[#222831] rounded-lg p-3">
+            <div key={k} className="bg-[#F5F1EA] border border-[#D6CDBE] rounded-lg p-3">
               <dt className="text-xs text-slate-500 mb-0.5">{k}</dt>
-              <dd className="text-sm font-medium text-white break-words">{v}</dd>
+              <dd className="text-sm font-medium text-[#050505] break-words">{v}</dd>
             </div>
           ))}
         </dl>
@@ -314,7 +315,7 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
                 onClick={() => changeApplicationStatus(app.id, s)}
                 className={cn(
                   'px-2.5 py-1 rounded-md text-xs font-medium border transition-colors',
-                  app.status === s ? 'border-[#2f6fed] bg-[#2f6fed]/15 text-white' : 'border-[#2d3440] text-slate-400 hover:text-white hover:border-[#3a4351]'
+                  app.status === s ? 'border-[#050505] bg-[#050505]/15 text-[#050505]' : 'border-[#C9BFAE] text-slate-400 hover:text-[#050505] hover:border-[#A89C88]'
                 )}
               >
                 {getStatusLabel(s)}
@@ -325,14 +326,14 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
 
         <div className="flex flex-wrap gap-2 mb-6">
           {app.applicationUrl && (
-            <a href={app.applicationUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary text-xs py-1.5 px-3"><ExternalLink size={13} /> Job link</a>
+            <a href={app.applicationUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary text-xs py-1.5 px-3"><ExternalLink size={16} /> Job link</a>
           )}
-          <button className="btn-secondary text-xs py-1.5 px-3" onClick={() => setEventForm({ type: 'interview', date: '', time: '' })}><CalendarPlus size={13} /> Schedule</button>
-          <Link href={`/resume?app=${app.id}`} className="btn-secondary text-xs py-1.5 px-3"><FileText size={13} /> Check resume fit</Link>
+          <button className="btn-secondary text-xs py-1.5 px-3" onClick={() => setEventForm({ type: 'interview', date: '', time: '' })}><CalendarPlus size={16} /> Schedule</button>
+          <Link href={`/resume?app=${app.id}`} className="btn-secondary text-xs py-1.5 px-3"><FileText size={16} /> Check resume fit</Link>
         </div>
 
         {eventForm && (
-          <div className="mb-6 p-3 rounded-lg border border-[#2d3440] bg-[#14181e] space-y-3">
+          <div className="mb-6 p-3 rounded-lg border border-[#C9BFAE] bg-[#F5F1EA] space-y-3">
             <div className="grid grid-cols-3 gap-2">
               <select className="input text-xs" value={eventForm.type} onChange={e => setEventForm({ ...eventForm, type: e.target.value as typeof eventForm.type })} aria-label="Event type">
                 <option value="interview">Interview</option>
@@ -353,7 +354,7 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
         {app.nextAction && (
           <div className="mb-6">
             <p className="input-label">Next step</p>
-            <p className="text-sm text-white bg-[#2f6fed]/10 border border-[#2f6fed]/25 rounded-lg p-3">{app.nextAction}</p>
+            <p className="text-sm text-[#050505] bg-[#050505]/10 border border-[#050505]/25 rounded-lg p-3">{app.nextAction}</p>
           </div>
         )}
 
@@ -362,7 +363,7 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
             <p className="input-label">Skills asked for</p>
             <div className="flex flex-wrap gap-1.5">
               {app.skillsRequired.map(skill => (
-                <span key={skill} className="px-2 py-0.5 bg-[#1b2028] border border-[#2d3440] rounded text-xs text-slate-300">{skill}</span>
+                <span key={skill} className="px-2 py-0.5 bg-[#E2DACD] border border-[#C9BFAE] rounded text-xs text-slate-300">{skill}</span>
               ))}
             </div>
           </div>
@@ -371,7 +372,7 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
         {app.referral && app.referralContact && (
           <div className="mb-6">
             <p className="input-label">Referrer</p>
-            <p className="text-sm text-slate-300 flex items-center gap-2"><Users size={14} /> {app.referralContact}</p>
+            <p className="text-sm text-slate-300 flex items-center gap-2"><Users size={16} /> {app.referralContact}</p>
           </div>
         )}
 
@@ -393,14 +394,14 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
               placeholder="Add a note, e.g. Recruiter call went well"
               aria-label="Add a timeline note"
             />
-            <button className="btn-secondary px-3" onClick={addNote} aria-label="Add note"><Send size={14} /></button>
+            <button className="btn-secondary px-3" onClick={addNote} aria-label="Add note"><Send size={16} /></button>
           </div>
-          <ol className="relative pl-4 space-y-4 border-l border-[#2d3440]">
+          <ol className="relative pl-4 space-y-4 border-l border-[#C9BFAE]">
             {app.events.slice().reverse().map(event => (
               <li key={event.id} className="relative">
-                <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#2f6fed] border-2 border-[#101318]" />
+                <span className="absolute -left-[21px] top-1.5 w-2.5 h-2.5 rounded-full bg-[#050505] border-2 border-[#E5DED2]" />
                 <p className="text-xs text-slate-500">{formatDate(event.date)}</p>
-                <p className="text-sm text-white">{event.title}</p>
+                <p className="text-sm text-[#050505]">{event.title}</p>
                 {event.description && <p className="text-xs text-slate-400 mt-0.5">{event.description}</p>}
               </li>
             ))}
@@ -412,23 +413,36 @@ function ApplicationDrawer({ app, onClose, onEdit }: { app: Application; onClose
 }
 
 function AppCard({ app, onSelect }: { app: Application; onSelect: () => void }) {
+  const { changeApplicationStatus } = useApp();
   const stale = ['applied', 'assessment', 'oa-cleared', 'interview', 'hr'].includes(app.status) ? daysAgo(app.updatedAt) : 0;
   return (
     <div
       draggable
       onDragStart={e => { e.dataTransfer.setData('text/plain', app.id); e.dataTransfer.effectAllowed = 'move'; }}
       onClick={onSelect}
-      onKeyDown={e => { if (e.key === 'Enter') onSelect(); }}
+      onKeyDown={e => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(); }
+        // Keyboard alternative to drag and drop: Shift + arrow moves the card one column.
+        if (e.shiftKey && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+          e.preventDefault();
+          const i = STATUSES.indexOf(app.status) + (e.key === 'ArrowRight' ? 1 : -1);
+          if (i >= 0 && i < STATUSES.length) {
+            changeApplicationStatus(app.id, STATUSES[i]);
+            toast(`${app.company} moved to ${getStatusLabel(STATUSES[i])}`);
+          }
+        }
+      }}
       role="button"
       tabIndex={0}
-      className="p-3 bg-[#14181e] border border-[#222831] rounded-lg cursor-pointer hover:border-[#3a4351] transition-colors"
+      aria-label={`${app.company}, ${app.role}, ${getStatusLabel(app.status)}. Press Enter to open, Shift and arrow keys to move.`}
+      className="p-3 bg-[#F5F1EA] border border-[#D6CDBE] rounded-md cursor-pointer hover:border-[#A89C88] transition-colors"
     >
       <div className="flex items-center gap-2 mb-2">
-        <span className="w-7 h-7 rounded text-[10px] font-semibold text-white flex items-center justify-center flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
+        <span className="w-7 h-7 rounded text-[10px] font-semibold text-[#050505] flex items-center justify-center flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
           {app.companyInitials.slice(0, 2)}
         </span>
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-white truncate">{app.company}</p>
+          <p className="text-[13px] font-medium text-[#050505] truncate">{app.company}</p>
           <p className="text-[11px] text-slate-500 truncate">{app.role}</p>
         </div>
       </div>
@@ -471,7 +485,7 @@ function KanbanView({ applications, onSelect }: { applications: Application[]; o
               if (id) changeApplicationStatus(id, status);
               setOver(null);
             }}
-            className={cn('kanban-column flex-shrink-0 transition-colors', over === status && 'border-[#2f6fed]')}
+            className={cn('kanban-column flex-shrink-0 transition-colors', over === status && 'border-[#050505]')}
           >
             <div className="flex items-center justify-between mb-3 px-1">
               <div className="flex items-center gap-2">
@@ -482,7 +496,7 @@ function KanbanView({ applications, onSelect }: { applications: Application[]; o
             </div>
             <div className="space-y-2 min-h-[60px]">
               {apps.map(app => <AppCard key={app.id} app={app} onSelect={() => onSelect(app.id)} />)}
-              {apps.length === 0 && <div className="text-center py-5 text-[11px] text-slate-600 border border-dashed border-[#222831] rounded-lg">Drop here</div>}
+              {apps.length === 0 && <div className="text-center py-5 text-[11px] text-slate-600 border border-dashed border-[#D6CDBE] rounded-md">Drop here</div>}
             </div>
           </div>
         );
@@ -493,7 +507,7 @@ function KanbanView({ applications, onSelect }: { applications: Application[]; o
 
 function TableView({ applications, onSelect }: { applications: Application[]; onSelect: (id: string) => void }) {
   return (
-    <div className="rounded-xl overflow-x-auto border border-[#222831]">
+    <div className="rounded-xl overflow-x-auto border border-[#D6CDBE]">
       <table className="data-table min-w-[640px]">
         <thead>
           <tr>
@@ -511,7 +525,7 @@ function TableView({ applications, onSelect }: { applications: Application[]; on
             <tr key={app.id} onClick={() => onSelect(app.id)} className="cursor-pointer">
               <td>
                 <div className="flex items-center gap-2.5">
-                  <span className="w-7 h-7 rounded-md flex items-center justify-center text-[10px] font-semibold text-white flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
+                  <span className="w-7 h-7 rounded-md flex items-center justify-center text-[10px] font-semibold text-[#050505] flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
                     {app.companyInitials.slice(0, 2)}
                   </span>
                   <span className="font-medium">{app.company}</span>
@@ -584,16 +598,16 @@ function ApplicationsInner() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white tracking-tight">Applications</h1>
+          <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">Applications</h1>
           <p className="text-slate-400 text-sm mt-1">
-            {state.applications.length === 0 ? 'Track every company from shortlist to offer.' : `${state.applications.length} tracked · drag cards between columns to update status`}
+            {state.applications.length === 0 ? 'Track every company from shortlist to offer.' : `${state.applications.length} tracked · drag cards, or focus one and press Shift + arrow keys, to change status`}
           </p>
         </div>
         <div className="flex gap-2">
           {state.applications.length > 0 && (
-            <button onClick={() => exportCsv(filtered)} className="btn-secondary text-sm"><Download size={15} /> Export CSV</button>
+            <button onClick={() => exportCsv(filtered)} className="btn-secondary text-sm"><Download size={16} /> Export CSV</button>
           )}
-          <button onClick={() => setShowAdd(true)} className="btn-primary text-sm"><Plus size={15} /> Add application</button>
+          <button onClick={() => setShowAdd(true)} className="btn-primary text-sm"><Plus size={16} /> Add application</button>
         </div>
       </div>
 
@@ -606,38 +620,26 @@ function ApplicationsInner() {
             action={
               <div className="flex gap-2">
                 <Link href="/jobs" className="btn-secondary text-sm">Browse live jobs</Link>
-                <button onClick={() => setShowAdd(true)} className="btn-primary text-sm"><Plus size={15} /> Add manually</button>
+                <button onClick={() => setShowAdd(true)} className="btn-primary text-sm"><Plus size={16} /> Add manually</button>
               </div>
             }
           />
         </div>
       ) : (
         <>
-          <div className="flex gap-1.5 overflow-x-auto pb-1">
-            {(['all', ...STATUSES] as const).map(key => (
-              <button
-                key={key}
-                onClick={() => setStatusFilter(key)}
-                className={cn(
-                  'flex-shrink-0 px-3 py-1.5 rounded-md text-sm border transition-colors',
-                  statusFilter === key ? 'bg-[#1b2028] text-white border-[#3a4351]' : 'text-slate-400 border-[#222831] hover:text-white'
-                )}
-              >
-                {key === 'all' ? 'All' : getStatusLabel(key)}
-                <span className="ml-1.5 text-xs text-slate-500 tabular-nums">{counts[key] || 0}</span>
-              </button>
-            ))}
-          </div>
-
           <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex-1 min-w-[220px] max-w-sm">
-              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
               <input className="input pl-9" placeholder="Search company, role or city" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search applications" />
             </div>
+            <select className="input w-auto" value={statusFilter} onChange={e => setStatusFilter(e.target.value as ApplicationStatus | 'all')} aria-label="Filter by status">
+              <option value="all">All statuses ({counts.all})</option>
+              {STATUSES.map(st => <option key={st} value={st}>{getStatusLabel(st)} ({counts[st] || 0})</option>)}
+            </select>
             <TabBar
               tabs={[
-                { id: 'kanban', label: 'Board', icon: <LayoutGrid size={14} /> },
-                { id: 'table', label: 'Table', icon: <Table size={14} /> },
+                { id: 'kanban', label: 'Board', icon: <LayoutGrid size={16} /> },
+                { id: 'table', label: 'Table', icon: <Table size={16} /> },
               ]}
               active={view}
               onChange={v => setView(v as 'kanban' | 'table')}

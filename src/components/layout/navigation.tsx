@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard, Briefcase, FileText, Mic, Target, BarChart3,
-  Zap, Calendar, User, Settings, Bell, X, Menu, Search, ListChecks,
+  Zap, Calendar, User, Settings, Bell, X, Menu, Search, ListChecks, LogOut, Cloud, CloudOff, Loader2,
 } from 'lucide-react';
 import { useApp } from '@/lib/context';
 import { cn, getInitials } from '@/lib/utils';
@@ -47,21 +47,21 @@ interface SidebarProps {
 
 export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
   const pathname = usePathname();
-  const { state } = useApp();
-  const name = state.profile.name || 'Your profile';
+  const { state, signOut, syncStatus, userEmail } = useApp();
+  const name = state.profile.name || userEmail || 'Your profile';
 
   return (
     <>
       {mobileOpen && (
-        <div className="fixed inset-0 bg-black/60 z-40 md:hidden" onClick={onMobileClose} />
+        <div className="fixed inset-0 bg-black/40 z-40 md:hidden" onClick={onMobileClose} />
       )}
 
       <aside className={cn('sidebar select-none', mobileOpen && 'open')} aria-label="Main navigation">
-        <div className="px-4 h-14 flex items-center justify-between border-b border-[#222831] flex-shrink-0">
+        <div className="px-4 h-14 flex items-center justify-between border-b border-[#D6CDBE] flex-shrink-0">
           <Link href="/dashboard" onClick={onMobileClose}>
             <Logo size={26} />
           </Link>
-          <button onClick={onMobileClose} className="md:hidden text-slate-400 hover:text-white p-1" aria-label="Close menu">
+          <button onClick={onMobileClose} className="md:hidden text-slate-400 hover:text-[#050505] p-1" aria-label="Close menu">
             <X size={18} />
           </button>
         </div>
@@ -91,21 +91,30 @@ export function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
           ))}
         </nav>
 
-        <div className="px-3 py-3 border-t border-[#222831] flex-shrink-0 space-y-0.5">
+        <div className="px-3 py-3 border-t border-[#D6CDBE] flex-shrink-0 space-y-0.5">
           <Link href="/settings" onClick={onMobileClose} className={cn('nav-item', pathname === '/settings' && 'active')}>
             <Settings size={16} />
             <span>Settings</span>
           </Link>
+          <button onClick={signOut} className="nav-item w-full">
+            <LogOut size={16} />
+            <span>Sign out</span>
+          </button>
+          <p className="px-3 pt-1 text-[11px] text-slate-500 flex items-center gap-1.5" role="status" aria-live="polite">
+            {syncStatus === 'saving' ? <><Loader2 size={14} className="animate-spin" /> Saving…</>
+              : syncStatus === 'saved' ? <><Cloud size={14} /> Saved to your account</>
+              : <><CloudOff size={14} /> {syncStatus === 'offline' ? 'Offline, will sync later' : 'Not saved, retrying'}</>}
+          </p>
           <Link
             href="/profile"
             onClick={onMobileClose}
-            className={cn('flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#1b2028] transition-colors', pathname === '/profile' && 'bg-[#1b2028]')}
+            className={cn('flex items-center gap-3 px-2 py-2 rounded-lg hover:bg-[#E2DACD] transition-colors', pathname === '/profile' && 'bg-[#E2DACD]')}
           >
-            <div className="w-8 h-8 rounded-full bg-[#2f6fed] flex items-center justify-center flex-shrink-0">
-              <span className="text-xs font-semibold text-white">{getInitials(name)}</span>
+            <div className="w-8 h-8 rounded-full bg-[#050505] flex items-center justify-center flex-shrink-0">
+              <span className="text-xs font-semibold text-[#ECE6DC]">{getInitials(name)}</span>
             </div>
             <div className="overflow-hidden">
-              <p className="text-sm font-medium text-white truncate">{name}</p>
+              <p className="text-sm font-medium text-[#050505] truncate">{name}</p>
               <p className="text-xs text-slate-500 truncate">
                 {[state.profile.branch, state.profile.graduationYear].filter(Boolean).join(' · ') || 'Complete your profile'}
               </p>
@@ -124,24 +133,24 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
   const current = ALL_ITEMS.find(i => pathname === i.href || pathname.startsWith(i.href + '/'));
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between px-4 md:px-8 h-14 border-b border-[#222831] bg-[#0b0d10]">
+    <header className="sticky top-0 z-30 flex items-center justify-between px-4 md:px-8 h-14 border-b border-[#D6CDBE] bg-[#ECE6DC]">
       <div className="flex items-center gap-3">
-        <button onClick={onMenuClick} className="md:hidden text-slate-400 hover:text-white p-1" aria-label="Open menu">
+        <button onClick={onMenuClick} className="md:hidden text-slate-400 hover:text-[#050505] p-1" aria-label="Open menu">
           <Menu size={20} />
         </button>
-        <h1 className="text-sm font-semibold text-white">{current?.label || 'Offerline'}</h1>
+        <p className="text-sm font-semibold text-[#050505] md:hidden">{current?.label || 'Offerline'}</p>
       </div>
 
       <div className="relative">
         <button
           onClick={() => setShowNotif(v => !v)}
-          className="relative p-2 rounded-lg hover:bg-[#1b2028] text-slate-400 hover:text-white transition-colors"
+          className="relative p-2 rounded-lg hover:bg-[#E2DACD] text-slate-400 hover:text-[#050505] transition-colors"
           aria-label={`Alerts${alerts.length ? ` (${alerts.length})` : ''}`}
           aria-expanded={showNotif}
         >
           <Bell size={18} />
           {alerts.length > 0 && (
-            <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-[#2f6fed] rounded-full text-[9px] font-bold text-white flex items-center justify-center">
+            <span className="absolute top-1 right-1 min-w-4 h-4 px-1 bg-[#050505] rounded-full text-[9px] font-bold text-[#ECE6DC] flex items-center justify-center">
               {alerts.length}
             </span>
           )}
@@ -150,9 +159,9 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
         {showNotif && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setShowNotif(false)} />
-            <div className="absolute right-0 top-11 w-80 max-w-[calc(100vw-2rem)] bg-[#14181e] border border-[#2d3440] rounded-xl shadow-2xl z-50 overflow-hidden">
-              <div className="px-4 py-3 border-b border-[#222831]">
-                <span className="text-sm font-semibold text-white">Alerts</span>
+            <div className="absolute right-0 top-11 w-80 max-w-[calc(100vw-2rem)] bg-[#F5F1EA] border border-[#C9BFAE] rounded-xl shadow-2xl z-50 overflow-hidden">
+              <div className="px-4 py-3 border-b border-[#D6CDBE]">
+                <span className="text-sm font-semibold text-[#050505]">Alerts</span>
                 <p className="text-xs text-slate-500">Upcoming events, closing deadlines and stale applications</p>
               </div>
               <div className="max-h-80 overflow-y-auto">
@@ -164,15 +173,15 @@ export function TopBar({ onMenuClick }: { onMenuClick: () => void }) {
                       key={n.id}
                       href={n.link || '/dashboard'}
                       onClick={() => setShowNotif(false)}
-                      className="block px-4 py-3 border-b border-[#222831] last:border-0 hover:bg-[#181d24] transition-colors"
+                      className="block px-4 py-3 border-b border-[#D6CDBE] last:border-0 hover:bg-[#EAE3D7] transition-colors"
                     >
                       <div className="flex items-start gap-2">
                         <span className={cn(
                           'w-1.5 h-1.5 rounded-full mt-1.5 flex-shrink-0',
-                          n.type === 'warning' ? 'bg-amber-400' : n.type === 'error' ? 'bg-red-400' : 'bg-[#6198f7]'
+                          n.type === 'warning' ? 'bg-amber-400' : n.type === 'error' ? 'bg-red-400' : 'bg-[#050505]'
                         )} />
                         <div>
-                          <p className="text-sm font-medium text-white">{n.title}</p>
+                          <p className="text-sm font-medium text-[#050505]">{n.title}</p>
                           <p className="text-xs text-slate-400 mt-0.5">{n.message}</p>
                         </div>
                       </div>
@@ -206,9 +215,9 @@ export function MobileNav() {
           <Link
             key={item.href}
             href={item.href}
-            className={cn('flex flex-col items-center gap-1 px-3 py-1', active ? 'text-[#6198f7]' : 'text-slate-500')}
+            className={cn('flex flex-col items-center gap-1 px-3 py-1', active ? 'text-[#050505]' : 'text-slate-500')}
           >
-            <item.icon size={19} />
+            <item.icon size={18} />
             <span className="text-[10px] font-medium">{item.label}</span>
           </Link>
         );

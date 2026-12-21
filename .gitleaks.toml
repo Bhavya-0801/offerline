@@ -1,0 +1,7 @@
+title = "Offerline gitleaks config"
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Supabase publishable key and project URL are public by design (row-level security protects data)"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']

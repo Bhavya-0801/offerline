@@ -111,22 +111,22 @@ export default function Onboarding() {
   const year = new Date().getFullYear();
 
   return (
-    <div className="min-h-screen bg-[#0b0d10] flex flex-col">
-      <header className="h-14 px-6 flex items-center justify-between border-b border-[#222831]">
+    <div className="min-h-screen bg-[#ECE6DC] flex flex-col">
+      <header className="h-14 px-6 flex items-center justify-between border-b border-[#D6CDBE]">
         <Link href="/"><Logo size={26} /></Link>
-        <Link href="/settings" className="text-sm text-slate-400 hover:text-white">Restore a backup</Link>
+        <Link href="/settings" className="text-sm text-slate-400 hover:text-[#050505]">Restore a backup</Link>
       </header>
 
-      <main className="flex-1 flex items-start justify-center px-4 py-10">
+      <main id="main" className="flex-1 flex items-start justify-center px-4 py-10">
         <div className="w-full max-w-2xl">
           <div className="mb-8">
             <p className="text-sm text-slate-500 mb-2">Step {step + 1} of {STEPS.length}</p>
-            <h1 className="text-2xl font-semibold text-white tracking-tight">
+            <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">
               {['Set up your profile', 'Which roles are you aiming for?', 'What can you already do?', 'Your track record so far'][step]}
             </h1>
             <p className="text-slate-400 mt-1 text-sm">
               {[
-                'Offerline scores your readiness from your own details. Everything stays in this browser.',
+                'Offerline scores your readiness from your own details. Only you can see them.',
                 'Pick one or more. Readiness, job search and resume checks are tuned to these.',
                 'Choose the skills you have used in a project or course, then set an honest level.',
                 'Rough numbers are fine. You can change all of this later in your profile.',
@@ -134,7 +134,7 @@ export default function Onboarding() {
             </p>
             <div className="flex gap-1.5 mt-5">
               {STEPS.map((s, i) => (
-                <div key={s} className={cn('h-1 flex-1 rounded-full', i <= step ? 'bg-[#2f6fed]' : 'bg-[#222831]')} />
+                <div key={s} className={cn('h-1 flex-1 rounded-full', i <= step ? 'bg-[#050505]' : 'bg-[#D6CDBE]')} />
               ))}
             </div>
           </div>
@@ -193,13 +193,13 @@ export default function Onboarding() {
                         onClick={() => set('preferredRoles', on ? form.preferredRoles.filter(x => x !== r.title) : [...form.preferredRoles, r.title])}
                         className={cn(
                           'text-left p-3.5 rounded-lg border transition-colors',
-                          on ? 'border-[#2f6fed] bg-[#2f6fed]/10' : 'border-[#2d3440] hover:border-[#3a4351] bg-[#101318]'
+                          on ? 'border-[#050505] bg-[#050505]/10' : 'border-[#C9BFAE] hover:border-[#A89C88] bg-[#E5DED2]'
                         )}
                         aria-pressed={on}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-sm font-medium text-white">{r.title}</span>
-                          {on && <Check size={15} className="text-[#6198f7]" />}
+                          <span className="text-sm font-medium text-[#050505]">{r.title}</span>
+                          {on && <Check size={16} className="text-[#050505]" />}
                         </div>
                         <p className="text-xs text-slate-500 mt-0.5">{r.description}</p>
                       </button>
@@ -225,7 +225,7 @@ export default function Onboarding() {
                         onClick={() => toggleSkill(s.name, s.category)}
                         className={cn(
                           'px-3 py-1.5 rounded-md text-sm border transition-colors',
-                          on ? 'border-[#2f6fed] bg-[#2f6fed]/15 text-white' : 'border-[#2d3440] text-slate-300 hover:border-[#3a4351]'
+                          on ? 'border-[#050505] bg-[#050505]/15 text-[#050505]' : 'border-[#C9BFAE] text-slate-300 hover:border-[#A89C88]'
                         )}
                         aria-pressed={on}
                       >
@@ -243,19 +243,19 @@ export default function Onboarding() {
                     placeholder="Add another skill, e.g. Flutter"
                     aria-label="Add another skill"
                   />
-                  <button type="button" className="btn-secondary" onClick={addCustom}><Plus size={15} /> Add</button>
+                  <button type="button" className="btn-secondary" onClick={addCustom}><Plus size={16} /> Add</button>
                 </div>
                 {skills.length > 0 && (
-                  <div className="border border-[#222831] rounded-lg divide-y divide-[#222831]">
+                  <div className="border border-[#D6CDBE] rounded-lg divide-y divide-[#D6CDBE]">
                     {skills.map(s => (
                       <div key={s.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                        <span className="text-sm text-white">{s.name}</span>
+                        <span className="text-sm text-[#050505]">{s.name}</span>
                         <div className="flex items-center gap-2">
                           <select className="input py-1 text-xs w-32" value={s.level} onChange={e => setLevel(s.id, e.target.value as SkillLevel)} aria-label={`${s.name} level`}>
                             {LEVELS.map(l => <option key={l} value={l}>{l[0].toUpperCase() + l.slice(1)}</option>)}
                           </select>
                           <button type="button" onClick={() => setSkills(prev => prev.filter(x => x.id !== s.id))} className="text-slate-500 hover:text-red-400 p-1" aria-label={`Remove ${s.name}`}>
-                            <X size={14} />
+                            <X size={16} />
                           </button>
                         </div>
                       </div>
@@ -293,15 +293,15 @@ export default function Onboarding() {
 
           <div className="flex items-center justify-between mt-6">
             <button type="button" className="btn-secondary" onClick={() => setStep(s => s - 1)} disabled={step === 0}>
-              <ArrowLeft size={15} /> Back
+              <ArrowLeft size={16} /> Back
             </button>
             {step < STEPS.length - 1 ? (
               <button type="button" className="btn-primary" onClick={() => setStep(s => s + 1)} disabled={!canContinue}>
-                Continue <ArrowRight size={15} />
+                Continue <ArrowRight size={16} />
               </button>
             ) : (
               <button type="button" className="btn-primary" onClick={finish}>
-                Open my dashboard <ArrowRight size={15} />
+                Open my dashboard <ArrowRight size={16} />
               </button>
             )}
           </div>
