@@ -43,7 +43,7 @@ Supabase's built-in email only delivers to members of the Supabase team and is h
 1. Create a free account with an SMTP provider (e.g. Resend, Brevo) and verify a sending domain.
 2. Supabase → Authentication → Emails → SMTP Settings → enable custom SMTP and enter the provider's host, port, user and password.
 3. Keep **Confirm email** on (Authentication → Sign In / Providers).
-Auth URLs are already set: Site URL `https://offerline.vercel.app`, redirects for production, Vercel previews and `localhost:3000`.
+Auth URLs are already set: Site URL `https://offerline-app.vercel.app`, redirects for production, Vercel previews and `localhost:3000`.
 
 ## Security checks
 - `supabase/tests/rls_check.sql`: row-level security regression test (run in the SQL editor; rolls back).

@@ -8,7 +8,7 @@ import {
   assessTrust, dedupeKey, htmlToText, indiaCities, isIndiaLocation, levelFromTitle,
 } from './trust.ts';
 
-const UA = 'Mozilla/5.0 (compatible; OfferlineBot/1.0; +https://offerline.vercel.app)';
+const UA = 'Mozilla/5.0 (compatible; OfferlineBot/1.0; +https://offerline-app.vercel.app)';
 const MAX_EXCERPT = 400;
 
 type Row = Record<string, unknown>;

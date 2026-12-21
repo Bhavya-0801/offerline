@@ -2,7 +2,7 @@
 
 Run your placement season from one place: track applications, find live openings, match your resume to job descriptions, practise interviews and see which roles you're ready for.
 
-Live: https://offerline.vercel.app
+Live: https://offerline-app.vercel.app
 
 ## Features
 

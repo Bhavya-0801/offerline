@@ -17,10 +17,10 @@ jobs:
     steps:
       - name: Home page responds
         run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://offerline.vercel.app/)
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://offerline-app.vercel.app/)
           echo "Home page: $code"; test "$code" = "200"
       - name: Health endpoint (app + database)
         run: |
-          body=$(curl -sf --max-time 20 https://offerline.vercel.app/api/health) || { echo "Health check failed"; exit 1; }
+          body=$(curl -sf --max-time 20 https://offerline-app.vercel.app/api/health) || { echo "Health check failed"; exit 1; }
           echo "$body"
           echo "$body" | grep -q '"status":"ok"'
