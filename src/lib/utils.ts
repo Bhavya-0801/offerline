@@ -72,6 +72,7 @@ export function getSourceLabel(source: string): string {
     'company-career': 'Company Career',
     referral: 'Referral',
     internshala: 'Internshala',
+    unstop: 'Unstop',
     naukri: 'Naukri',
     indeed: 'Indeed',
     campus: 'Campus',

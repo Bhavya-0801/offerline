@@ -39,7 +39,7 @@ export default function PrivacyPage() {
         </ul>
       </Section>
       <Section heading="Your rights">
-        <p>You can view and edit your data in the app, export it as JSON from Settings, and delete your account from Settings, which removes your data from our database immediately. Under India&apos;s Digital Personal Data Protection Act, 2023 and similar laws, you may also ask us about your data or raise a grievance by opening an issue on the project&apos;s GitHub repository (github.com/Bhavya-0801/placement-os).</p>
+        <p>You can view and edit your data in the app, export it as JSON from Settings, and delete your account from Settings, which removes your data from our database immediately. Under India&apos;s Digital Personal Data Protection Act, 2023 and similar laws, you may also ask us about your data or raise a grievance by opening an issue on the project&apos;s GitHub repository (github.com/Bhavya-0801/offerline).</p>
       </Section>
       <Section heading="Children">
         <p>Offerline is meant for college students and graduates. Do not use it if you are under 18.</p>

@@ -18,6 +18,7 @@ export type ApplicationSource =
   | 'company-career'
   | 'referral'
   | 'internshala'
+  | 'unstop'
   | 'naukri'
   | 'indeed'
   | 'campus'
@@ -315,21 +316,40 @@ export interface PracticeQuestion {
   hint?: string;
 }
 
+export type JobSource = 'Unstop' | 'Greenhouse' | 'Lever' | 'Ashby' | 'Himalayas';
+export type JobLevel = 'intern' | 'entry' | 'mid' | 'senior';
+
+export interface JobTrustFlag {
+  code: string;
+  tone: 'good' | 'info' | 'warn' | 'bad';
+  label: string;
+}
+
 export interface JobListing {
   id: string;
   title: string;
   company: string;
   companyLogo?: string;
   location: string;
+  cities: string[];
   remote: boolean;
-  employmentType: string;
-  seniority?: string;
+  workMode: 'onsite' | 'remote' | 'hybrid';
+  employmentType: 'internship' | 'full_time' | 'part_time' | 'contract';
+  level: JobLevel;
   salary?: string;
-  tags: string[];
+  salaryMonthly?: number;
+  tags: string[]; // skills listed by the source
+  eligibility: string[];
   excerpt: string;
-  description?: string;
-  url: string; // apply / canonical link, unchanged from the source
-  sourceUrl: string; // listing page on the source board
-  source: 'Himalayas' | 'Jobicy' | 'Adzuna';
+  url: string; // apply link on the source / employer site
+  source: JobSource;
+  verifiedEmployer: boolean;
   postedAt: string; // ISO
+  firstSeen: string; // ISO, when Offerline first saw it
+  deadline?: string; // ISO
+  applicants?: number;
+  views?: number;
+  trustScore: number;
+  trustFlags: JobTrustFlag[];
+  active: boolean;
 }

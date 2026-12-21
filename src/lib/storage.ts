@@ -93,7 +93,7 @@ export function loadState(key: string = STORAGE_KEY): AppState | null {
 }
 
 /**
- * Data saved before accounts existed (Offerline local mode, or PlacementOS without demo data).
+ * Data saved before accounts existed (Offerline's earlier local-only mode).
  * Returned once so it can be moved into the user's account, then removed from the browser.
  */
 export function takeLegacyState(): AppState | null {

@@ -12,7 +12,7 @@ interface AnimatedNumberProps {
   prefix?: string;
 }
 
-export function AnimatedNumber({ value, duration = 1000, className, suffix = '', prefix = '' }: AnimatedNumberProps) {
+export function AnimatedNumber({ value, duration = 1000, className, suffix = '', prefix = '', style }: AnimatedNumberProps & { style?: React.CSSProperties }) {
   const [displayed, setDisplayed] = useState(0);
   const frameRef = useRef<number | null>(null);
 
@@ -32,7 +32,7 @@ export function AnimatedNumber({ value, duration = 1000, className, suffix = '',
   }, [value, duration]);
 
   return (
-    <span className={className}>
+    <span className={className} style={style}>
       {prefix}{displayed}{suffix}
     </span>
   );
@@ -85,8 +85,14 @@ export function ProgressRing({ value, size = 120, strokeWidth = 8, className, la
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <AnimatedNumber value={value} suffix="%" className={cn('text-2xl font-bold', scoreColor(value))} duration={1200} />
-        {label && <span className="text-xs text-slate-400 mt-0.5">{label}</span>}
+        <AnimatedNumber
+          value={value}
+          suffix="%"
+          className={cn('font-bold leading-none tabular-nums', scoreColor(value))}
+          style={{ fontSize: Math.max(11, Math.round((size - strokeWidth * 2) * 0.27)) }}
+          duration={1200}
+        />
+        {label && size >= 96 && <span className="text-xs text-slate-400 mt-1">{label}</span>}
       </div>
     </div>
   );

@@ -6,7 +6,7 @@ import { CookieBanner } from '@/components/cookie-banner';
 import { ToastProvider } from '@/components/ui';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://placement-os-zeta.vercel.app'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://offerline.vercel.app'),
   title: {
     default: 'Offerline — Placement tracker for engineering students',
     template: '%s · Offerline',

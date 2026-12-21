@@ -1,79 +1,174 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Search, ExternalLink, Bookmark, BookmarkCheck, RefreshCw, MapPin, Clock, X, AlertCircle } from 'lucide-react';
+import {
+  Search, ExternalLink, Bookmark, BookmarkCheck, MapPin, Clock, X, AlertCircle, ShieldCheck,
+  ShieldAlert, Users, CalendarClock, BadgeCheck, Radio, ArrowUp,
+} from 'lucide-react';
 import { useApp } from '@/lib/context';
-import { EmptyState, toast } from '@/components/ui';
+import { EmptyState, ScoreBar, toast } from '@/components/ui';
 import { cn, getInitials, companyColor } from '@/lib/utils';
-import { findUserSkill, extractSkillsFromText } from '@/lib/skills';
+import { getSupabase } from '@/lib/supabase/client';
+import {
+  JOB_COLUMNS, rowToJob, computeOdds, trustBand, linkedInSearchUrl, internshalaSearchUrl, safeSearchTerm,
+  EMPLOYMENT_LABEL, LEVEL_LABEL, WORK_MODE_LABEL, type JobRow, type Odds,
+} from '@/lib/jobs';
 import type { JobListing } from '@/lib/types';
 
-interface JobsResponse {
-  jobs: JobListing[];
-  sources: Record<string, { ok: boolean; count: number; disabled?: boolean }>;
-  fetchedAt: string;
-}
+type TypeFilter = 'any' | 'internship' | 'full_time';
+type LevelFilter = 'students' | 'any';
+type ModeFilter = 'any' | 'remote' | 'onsite' | 'hybrid';
+type SortKey = 'odds' | 'newest' | 'deadline' | 'applicants';
 
-const SOURCE_SITES: Record<JobListing['source'], string> = {
-  Himalayas: 'https://himalayas.app',
-  Jobicy: 'https://jobicy.com',
-  Adzuna: 'https://www.adzuna.in',
-};
+const PAGE = 30;
+const CITIES = ['Bengaluru', 'Bangalore', 'Hyderabad', 'Pune', 'Mumbai', 'Gurugram', 'Noida', 'Delhi', 'Chennai', 'Kolkata', 'Ahmedabad', 'Jaipur'];
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const h = Math.floor(diff / 3_600_000);
-  if (h < 1) return 'just now';
+function timeAgo(iso: string, now: number): string {
+  const diff = now - new Date(iso).getTime();
+  const m = Math.floor(diff / 60_000);
+  if (m < 1) return 'just now';
+  if (m < 60) return `${m} min ago`;
+  const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
   const d = Math.floor(h / 24);
   return d < 30 ? `${d}d ago` : `${Math.floor(d / 30)}mo ago`;
+}
+
+function closesIn(iso: string | undefined, now: number): string | null {
+  if (!iso) return null;
+  const days = Math.ceil((new Date(iso).getTime() - now) / 86_400_000);
+  if (days < 0) return 'Closed';
+  if (days === 0) return 'Closes today';
+  if (days === 1) return 'Closes tomorrow';
+  return `Closes in ${days} days`;
 }
 
 function CompanyAvatar({ job }: { job: JobListing }) {
   const [failed, setFailed] = useState(false);
   if (job.companyLogo && !failed) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={job.companyLogo} alt={`${job.company} logo`} className="w-10 h-10 rounded-lg object-contain bg-white flex-shrink-0" onError={() => setFailed(true)} loading="lazy" />;
+    return <img src={job.companyLogo} alt="" className="w-10 h-10 rounded-lg object-contain bg-white border border-[#D6CDBE] flex-shrink-0" onError={() => setFailed(true)} loading="lazy" />;
   }
   return (
-    <span className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-semibold text-[#050505] flex-shrink-0" style={{ backgroundColor: companyColor(job.company) }}>
+    <span aria-hidden className="w-10 h-10 rounded-lg flex items-center justify-center text-xs font-semibold text-[#050505] flex-shrink-0" style={{ backgroundColor: companyColor(job.company) }}>
       {getInitials(job.company)}
     </span>
   );
 }
 
+const BAND_STYLE: Record<Odds['band'], string> = {
+  strong: 'bg-[#1F7A4D]/10 text-[#17603C] border-[#1F7A4D]/30',
+  fair: 'bg-[#B87A0A]/10 text-[#8A5A00] border-[#B87A0A]/30',
+  long: 'bg-[#B42318]/10 text-[#B42318] border-[#B42318]/30',
+};
+
+function OddsPill({ odds, className }: { odds: Odds; className?: string }) {
+  return (
+    <span className={cn('inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-semibold tabular-nums', BAND_STYLE[odds.band], className)}>
+      <span className="text-sm leading-none">{odds.score}</span>
+      <span className="font-medium">{odds.bandLabel}</span>
+    </span>
+  );
+}
+
+const FLAG_TONE: Record<string, string> = {
+  good: 'text-[#17603C]',
+  info: 'text-slate-400',
+  warn: 'text-[#8A5A00]',
+  bad: 'text-[#B42318]',
+};
+
 export default function JobsPage() {
   const { state, saveJob, isJobSaved } = useApp();
-  const defaultQuery = state.profile.preferredRoles[0]?.replace(/ \/.*$/, '') || 'software engineer';
-  const [query, setQuery] = useState(defaultQuery);
-  const [submitted, setSubmitted] = useState(defaultQuery);
-  const [level, setLevel] = useState<'entry' | 'any'>('entry');
-  const [type, setType] = useState<'any' | 'intern' | 'full-time'>('any');
-  const [data, setData] = useState<JobsResponse | null>(null);
+  const defaultQuery = state.profile.preferredRoles[0]?.replace(/ \/.*$/, '') || '';
+  const [query, setQuery] = useState('');
+  const [submitted, setSubmitted] = useState('');
+  const [type, setType] = useState<TypeFilter>('any');
+  const [level, setLevel] = useState<LevelFilter>('students');
+  const [mode, setMode] = useState<ModeFilter>('any');
+  const [city, setCity] = useState('');
+  const [sort, setSort] = useState<SortKey>('odds');
+  const [hideRisky, setHideRisky] = useState(true);
+  const [rows, setRows] = useState<JobListing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<JobListing | null>(null);
+  const [shown, setShown] = useState(PAGE);
+  const [incoming, setIncoming] = useState(0);
+  const [lastUpdate, setLastUpdate] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const skillsRef = useRef(state.profile.skills);
+  const rolesRef = useRef(state.profile.preferredRoles);
+  useEffect(() => { skillsRef.current = state.profile.skills; rolesRef.current = state.profile.preferredRoles; }, [state.profile.skills, state.profile.preferredRoles]);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError('');
+    setIncoming(0);
     try {
-      const p = new URLSearchParams({ q: submitted, level, type });
-      const res = await fetch(`/api/jobs?${p}`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      setData(await res.json());
+      const sb = getSupabase();
+      let q = sb.from('jobs').select(JOB_COLUMNS).eq('is_active', true);
+      if (type !== 'any') q = q.eq('employment_type', type);
+      if (level === 'students') q = q.in('level', ['intern', 'entry']);
+      if (mode !== 'any') q = q.eq('work_mode', mode);
+      const c = safeSearchTerm(city);
+      if (c) q = q.ilike('location', `%${c}%`);
+      const term = safeSearchTerm(submitted);
+      if (term) q = q.or(`title.ilike.%${term}%,company.ilike.%${term}%,excerpt.ilike.%${term}%`);
+      const { data, error: err } = await q.order('posted_at', { ascending: false }).limit(400);
+      if (err) throw err;
+      setRows(((data ?? []) as unknown as JobRow[]).map(rowToJob));
+      setShown(PAGE);
+      setNow(Date.now());
     } catch {
       setError('Could not load jobs right now. Check your connection and try again.');
     } finally {
       setLoading(false);
     }
-  }, [submitted, level, type]);
+  }, [submitted, type, level, mode, city]);
 
   useEffect(() => {
     const t = setTimeout(load, 0);
     return () => clearTimeout(t);
   }, [load]);
+
+  // Feed freshness
+  const loadStatus = useCallback(async () => {
+    const { data } = await getSupabase().rpc('jobs_feed_status');
+    const times = ((data ?? []) as { last_success: string | null }[]).map((r) => r.last_success).filter(Boolean) as string[];
+    if (times.length) setLastUpdate(times.sort().at(-1)!);
+    setNow(Date.now());
+  }, []);
+  useEffect(() => {
+    const t0 = setTimeout(loadStatus, 0);
+    const t = setInterval(loadStatus, 60_000);
+    return () => { clearTimeout(t0); clearInterval(t); };
+  }, [loadStatus]);
+
+  // Realtime: new listings and changes (applicant counts, closures)
+  useEffect(() => {
+    const sb = getSupabase();
+    const channel = sb
+      .channel('jobs-feed')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'jobs' }, (payload) => {
+        const job = rowToJob(payload.new as JobRow);
+        setIncoming((n) => n + 1);
+        setLastUpdate(new Date().toISOString());
+        if (skillsRef.current.length && (job.level === 'intern' || job.level === 'entry')) {
+          const odds = computeOdds(job, skillsRef.current, Date.now(), rolesRef.current);
+          if (odds.band === 'strong' && odds.matched.length >= 2) toast(`New match: ${job.title} at ${job.company}`);
+        }
+      })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'jobs' }, (payload) => {
+        const job = rowToJob(payload.new as JobRow);
+        setRows((prev) => prev.map((r) => (r.id === job.id ? job : r)));
+        setOpen((o) => (o && o.id === job.id ? job : o));
+      })
+      .subscribe((status) => setLive(status === 'SUBSCRIBED'));
+    return () => { sb.removeChannel(channel); };
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -82,145 +177,192 @@ export default function JobsPage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [open]);
 
-  const skillMatch = useCallback((job: JobListing) => {
-    const text = `${job.title} ${job.tags.join(' ')} ${job.description || job.excerpt}`;
-    const found = extractSkillsFromText(text);
-    const names = found.map(f => findUserSkill(state.profile.skills, f)?.name).filter((n): n is string => Boolean(n));
-    return [...new Set(names)];
-  }, [state.profile.skills]);
+  const scored = useMemo(
+    () => rows.map((job) => ({ job, odds: computeOdds(job, state.profile.skills, now, state.profile.preferredRoles) })),
+    [rows, state.profile.skills, state.profile.preferredRoles, now],
+  );
 
-  const jobs = data?.jobs || [];
-  const sourcesSummary = useMemo(() => {
-    if (!data) return '';
-    return Object.entries(data.sources)
-      .filter(([, s]) => !s.disabled)
-      .map(([k, s]) => `${k[0].toUpperCase()}${k.slice(1)} ${s.ok ? s.count : 'unavailable'}`)
-      .join(' · ');
-  }, [data]);
+  const risky = scored.filter((s) => s.job.trustScore < 55 || s.job.trustFlags.some((f) => f.tone === 'bad')).length;
+  const visible = useMemo(() => {
+    const list = scored.filter((s) => s.job.active && (!hideRisky || (s.job.trustScore >= 55 && !s.job.trustFlags.some((f) => f.tone === 'bad'))));
+    const by: Record<SortKey, (a: typeof list[number], b: typeof list[number]) => number> = {
+      odds: (a, b) => b.odds.score - a.odds.score || Date.parse(b.job.postedAt) - Date.parse(a.job.postedAt),
+      newest: (a, b) => Date.parse(b.job.postedAt) - Date.parse(a.job.postedAt),
+      deadline: (a, b) => (a.job.deadline ? Date.parse(a.job.deadline) : Infinity) - (b.job.deadline ? Date.parse(b.job.deadline) : Infinity),
+      applicants: (a, b) => (a.job.applicants ?? Infinity) - (b.job.applicants ?? Infinity),
+    };
+    return [...list].sort(by[sort]);
+  }, [scored, hideRisky, sort]);
+
+  const openOdds = open ? computeOdds(open, state.profile.skills, now, state.profile.preferredRoles) : null;
+  const searchFor = submitted || defaultQuery || 'software engineer';
+  const wantsIntern = type === 'internship';
+
+  const save = (job: JobListing) => {
+    saveJob(job);
+    toast(`Saved ${job.company} to Applications`);
+  };
 
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">Job board</h1>
-          <p className="text-slate-400 text-sm mt-1">Live openings you can apply to from India, refreshed hourly. Save one to add it to your applications.</p>
+          <p className="text-slate-400 text-sm mt-1 max-w-2xl">
+            Live jobs and internships in India from Unstop and 35 companies&apos; own careers sites. Each listing is checked for scam signs and old reposts, and gets an Odds score for how worth your time it is.
+          </p>
+        </div>
+        <p className="flex items-center gap-2 text-xs text-slate-500" aria-live="polite">
+          <Radio size={14} className={cn(live ? 'text-[#17603C]' : 'text-slate-500')} />
+          {live ? 'Live' : 'Connecting…'}
+          {lastUpdate && <> · checked {timeAgo(lastUpdate, now)}</>}
+        </p>
+      </div>
+
+      <form className="panel p-4 grid gap-3 md:grid-cols-[1fr_auto]" onSubmit={(e) => { e.preventDefault(); setSubmitted(query.trim()); }}>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <label className="sr-only" htmlFor="job-q">Role, skill or company</label>
+            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <input id="job-q" className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Role, skill or company — e.g. react, data analyst, Razorpay" />
+          </div>
+          <button className="btn-primary" type="submit">Search</button>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <label className="sr-only" htmlFor="job-type">Type</label>
+          <select id="job-type" className="input w-auto" value={type} onChange={(e) => setType(e.target.value as TypeFilter)}>
+            <option value="any">Jobs and internships</option>
+            <option value="internship">Internships</option>
+            <option value="full_time">Full-time jobs</option>
+          </select>
+          <label className="sr-only" htmlFor="job-level">Experience</label>
+          <select id="job-level" className="input w-auto" value={level} onChange={(e) => setLevel(e.target.value as LevelFilter)}>
+            <option value="students">Students and freshers</option>
+            <option value="any">Any experience</option>
+          </select>
+          <label className="sr-only" htmlFor="job-mode">Work mode</label>
+          <select id="job-mode" className="input w-auto" value={mode} onChange={(e) => setMode(e.target.value as ModeFilter)}>
+            <option value="any">Any work mode</option>
+            <option value="onsite">On-site</option>
+            <option value="hybrid">Hybrid</option>
+            <option value="remote">Remote</option>
+          </select>
+          <label className="sr-only" htmlFor="job-city">City</label>
+          <input id="job-city" className="input w-36" list="job-cities" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Any city" />
+          <datalist id="job-cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist>
+        </div>
+      </form>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-slate-500">
+          {loading ? 'Loading live listings…' : `${visible.length} open ${visible.length === 1 ? 'listing' : 'listings'}`}
+          {!loading && hideRisky && risky > 0 && <> · {risky} high-risk hidden</>}
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="flex items-center gap-2 text-xs text-slate-400">
+            <input type="checkbox" checked={hideRisky} onChange={(e) => setHideRisky(e.target.checked)} className="accent-[#050505]" />
+            Hide high-risk listings
+          </label>
+          <label className="sr-only" htmlFor="job-sort">Sort</label>
+          <select id="job-sort" className="input w-auto py-1.5 text-xs" value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+            <option value="odds">Best odds first</option>
+            <option value="newest">Newest first</option>
+            <option value="deadline">Closing soonest</option>
+            <option value="applicants">Fewest applicants</option>
+          </select>
         </div>
       </div>
 
-      <form
-        className="panel p-4 flex flex-wrap items-end gap-3"
-        onSubmit={e => { e.preventDefault(); setSubmitted(query.trim()); }}
-      >
-        <div className="flex-1 min-w-[220px]">
-          <label className="input-label" htmlFor="job-q">Role or skill</label>
-          <div className="relative">
-            <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-            <input id="job-q" className="input pl-9" value={query} onChange={e => setQuery(e.target.value)} placeholder="e.g. backend, react, data analyst" />
-          </div>
-        </div>
-        <div>
-          <label className="input-label" htmlFor="job-level">Experience</label>
-          <select id="job-level" className="input" value={level} onChange={e => setLevel(e.target.value as 'entry' | 'any')}>
-            <option value="entry">Entry level</option>
-            <option value="any">Any level</option>
-          </select>
-        </div>
-        <div>
-          <label className="input-label" htmlFor="job-type">Type</label>
-          <select id="job-type" className="input" value={type} onChange={e => setType(e.target.value as typeof type)}>
-            <option value="any">All</option>
-            <option value="intern">Internship</option>
-            <option value="full-time">Full-time</option>
-          </select>
-        </div>
-        <button className="btn-primary" type="submit"><Search size={16} /> Search</button>
-        <button className="btn-secondary" type="button" onClick={load} aria-label="Refresh"><RefreshCw size={16} className={cn(loading && 'animate-spin')} /></button>
-      </form>
-
-      {data && !loading && (
-        <p className="text-xs text-slate-500">
-          {jobs.length} openings · {sourcesSummary}
-        </p>
+      {incoming > 0 && !loading && (
+        <button onClick={load} className="w-full panel px-4 py-2.5 text-sm font-medium text-[#050505] flex items-center justify-center gap-2 hover:border-[#C9BFAE] animate-pop">
+          <ArrowUp size={16} /> {incoming} new {incoming === 1 ? 'listing' : 'listings'} just came in — show
+        </button>
       )}
 
       {error && (
-        <div className="panel p-4 flex items-center gap-3 text-sm text-red-300 border-red-500/30">
+        <div className="panel p-4 flex items-center gap-3 text-sm text-red-300 border-red-500/30" role="alert">
           <AlertCircle size={16} /> {error}
           <button className="btn-secondary text-xs py-1 px-3 ml-auto" onClick={load}>Retry</button>
         </div>
       )}
 
       {loading ? (
-        <div className="grid gap-3">
+        <div className="grid gap-3" aria-busy="true">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="panel p-5 animate-pulse">
+            <div key={i} className="panel p-5">
               <div className="flex gap-3">
-                <div className="w-10 h-10 rounded-lg bg-[#E2DACD]" />
+                <div className="w-10 h-10 rounded-lg skeleton" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-3 bg-[#E2DACD] rounded w-1/3" />
-                  <div className="h-3 bg-[#E2DACD] rounded w-1/4" />
-                  <div className="h-3 bg-[#E2DACD] rounded w-2/3" />
+                  <div className="h-3 skeleton rounded w-1/3" />
+                  <div className="h-3 skeleton rounded w-1/4" />
+                  <div className="h-3 skeleton rounded w-2/3" />
                 </div>
               </div>
             </div>
           ))}
         </div>
-      ) : !error && jobs.length === 0 ? (
+      ) : !error && visible.length === 0 ? (
         <div className="panel">
           <EmptyState
             icon={<Search size={34} />}
-            title="No openings match"
-            description="Try a broader term like “engineer” or “developer”, or switch Experience to Any level."
+            title="No open listings match"
+            description="Try a broader term like “developer”, clear the city, or switch to Any experience. You can also search LinkedIn and Internshala below."
           />
         </div>
       ) : (
         <ul className="grid gap-3">
-          {jobs.map(job => {
+          {visible.slice(0, shown).map(({ job, odds }) => {
             const saved = isJobSaved(job.id);
-            const matched = skillMatch(job);
+            const trust = trustBand(job.trustScore);
+            const close = closesIn(job.deadline, now);
+            const isNew = now - Date.parse(job.postedAt) < 24 * 3_600_000;
             return (
               <li key={job.id} className="panel p-5 hover:border-[#C9BFAE] transition-colors">
                 <div className="flex gap-4">
                   <CompanyAvatar job={job} />
                   <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="min-w-0">
-                        <button onClick={() => setOpen(job)} className="text-left text-[15px] font-semibold text-[#050505] hover:text-[#050505]">
+                        <button onClick={() => setOpen(job)} className="text-left text-[15px] font-semibold text-[#050505] hover:underline underline-offset-2">
                           {job.title}
                         </button>
-                        <p className="text-sm text-slate-400">{job.company}</p>
+                        <p className="text-sm text-slate-400 flex flex-wrap items-center gap-x-2">
+                          {job.company}
+                          {job.verifiedEmployer && (
+                            <span className="inline-flex items-center gap-1 text-xs text-[#17603C]"><BadgeCheck size={14} /> Employer site</span>
+                          )}
+                          {isNew && <span className="text-xs font-medium text-[#050505]">New</span>}
+                        </p>
                       </div>
-                      <div className="flex gap-2 flex-shrink-0">
-                        <button
-                          onClick={() => { saveJob(job); toast(`Saved ${job.company} to Applications`); }}
-                          disabled={saved}
-                          className={cn('btn-secondary text-xs py-1.5 px-3', saved && '!opacity-100 text-[#17603C]')}
-                        >
+                      <button onClick={() => setOpen(job)} aria-label={`Odds ${odds.score}, ${odds.bandLabel}. Open details`}>
+                        <OddsPill odds={odds} />
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-500">
+                      <span className="flex items-center gap-1"><MapPin size={14} /> {job.location}</span>
+                      <span>{EMPLOYMENT_LABEL[job.employmentType]}</span>
+                      {job.salary && <span className="text-slate-300 font-medium">{job.salary}</span>}
+                      {job.applicants != null && <span className="flex items-center gap-1"><Users size={14} /> {job.applicants.toLocaleString('en-IN')} applied</span>}
+                      {close && <span className="flex items-center gap-1"><CalendarClock size={14} /> {close}</span>}
+                      <span className="flex items-center gap-1"><Clock size={14} /> {timeAgo(job.postedAt, now)}</span>
+                    </div>
+                    {trust.tone !== 'good' && (
+                      <p className={cn('mt-2 text-xs flex items-center gap-1.5', FLAG_TONE[trust.tone])}>
+                        <ShieldAlert size={14} /> {trust.label}: {job.trustFlags.find((f) => f.tone === 'bad' || f.tone === 'warn')?.label}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2 mt-3">
+                      {odds.matched.slice(0, 4).map((s) => (
+                        <span key={s} className="px-2 py-0.5 rounded text-[11px] bg-[#1F7A4D]/10 text-[#17603C] border border-[#1F7A4D]/25">{s}</span>
+                      ))}
+                      <div className="ml-auto flex gap-2">
+                        <button onClick={() => save(job)} disabled={saved} className={cn('btn-secondary text-xs py-1.5 px-3', saved && '!opacity-100 text-[#17603C]')}>
                           {saved ? <><BookmarkCheck size={16} /> Saved</> : <><Bookmark size={16} /> Save</>}
                         </button>
                         <a href={job.url} target="_blank" rel="noopener noreferrer" className="btn-primary text-xs py-1.5 px-3">
                           Apply <ExternalLink size={16} />
                         </a>
                       </div>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-500">
-                      <span className="flex items-center gap-1"><MapPin size={14} /> {job.location}</span>
-                      <span>{job.employmentType}</span>
-                      {job.seniority && <span>{job.seniority}</span>}
-                      {job.salary && <span className="text-slate-300">{job.salary}</span>}
-                      <span className="flex items-center gap-1"><Clock size={14} /> {timeAgo(job.postedAt)}</span>
-                    </div>
-                    <p className="text-sm text-slate-400 mt-2 line-clamp-2">{job.excerpt}</p>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-3">
-                      {matched.slice(0, 5).map(s => (
-                        <span key={s} className="px-2 py-0.5 rounded text-[11px] bg-[#1F7A4D]/10 text-[#17603C] border border-[#1F7A4D]/25">{s}</span>
-                      ))}
-                      {job.tags.slice(0, 4).map(t => (
-                        <span key={t} className="px-2 py-0.5 rounded text-[11px] bg-[#E2DACD] text-slate-400 border border-[#C9BFAE]">{t}</span>
-                      ))}
-                      <a href={job.sourceUrl.startsWith('http') ? job.sourceUrl : SOURCE_SITES[job.source]} target="_blank" rel="noopener noreferrer" className="ml-auto text-[11px] text-slate-500 hover:text-slate-300">
-                        via {job.source}
-                      </a>
                     </div>
                   </div>
                 </div>
@@ -230,10 +372,28 @@ export default function JobsPage() {
         </ul>
       )}
 
-      {open && (
+      {!loading && visible.length > shown && (
+        <button className="btn-secondary w-full" onClick={() => setShown((s) => s + PAGE)}>
+          Show {Math.min(PAGE, visible.length - shown)} more
+        </button>
+      )}
+
+      <section className="panel p-4 flex flex-wrap items-center gap-3" aria-label="Search other job sites">
+        <p className="text-sm text-slate-400 flex-1 min-w-[220px]">
+          Also search “{searchFor}” on the sites that don&apos;t share their listings. Filters for India, entry level and the last 24 hours are already set.
+        </p>
+        <a className="btn-secondary text-sm" target="_blank" rel="noopener noreferrer" href={linkedInSearchUrl(searchFor, { internship: wantsIntern })}>
+          LinkedIn <ExternalLink size={16} />
+        </a>
+        <a className="btn-secondary text-sm" target="_blank" rel="noopener noreferrer" href={internshalaSearchUrl(searchFor, { internship: type !== 'full_time' })}>
+          Internshala <ExternalLink size={16} />
+        </a>
+      </section>
+
+      {open && openOdds && (
         <>
           <div className="drawer-overlay" onClick={() => setOpen(null)} />
-          <aside className="drawer" role="dialog" aria-label={open.title}>
+          <aside className="drawer" role="dialog" aria-modal="true" aria-label={open.title}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3 min-w-0">
                 <CompanyAvatar job={open} />
@@ -242,33 +402,84 @@ export default function JobsPage() {
                   <p className="text-sm text-slate-400">{open.company} · {open.location}</p>
                 </div>
               </div>
-              <button onClick={() => setOpen(null)} className="p-2 text-slate-400 hover:text-[#050505]" aria-label="Close"><X size={18} /></button>
+              <button onClick={() => setOpen(null)} className="p-2 text-slate-400 hover:text-[#050505]" aria-label="Close" autoFocus><X size={18} /></button>
             </div>
+
+            {!open.active && <p className="mb-4 text-sm text-[#B42318]">This listing has just closed.</p>}
+
             <div className="flex flex-wrap gap-2 mb-5">
-              <a href={open.url} target="_blank" rel="noopener noreferrer" className="btn-primary text-sm">Apply on {open.source === 'Adzuna' ? 'employer site' : open.source} <ExternalLink size={16} /></a>
-              <button onClick={() => { saveJob(open); toast(`Saved ${open.company} to Applications`); }} disabled={isJobSaved(open.id)} className="btn-secondary text-sm">
+              <a href={open.url} target="_blank" rel="noopener noreferrer" className="btn-primary text-sm">
+                Apply on {open.verifiedEmployer ? `${open.company} careers` : open.source} <ExternalLink size={16} />
+              </a>
+              <button onClick={() => save(open)} disabled={isJobSaved(open.id)} className="btn-secondary text-sm">
                 {isJobSaved(open.id) ? <><BookmarkCheck size={16} /> In your applications</> : <><Bookmark size={16} /> Save to applications</>}
               </button>
-              <Link href={`/resume?jd=${encodeURIComponent(open.id)}`} onClick={() => sessionStorage.setItem('offerline_jd', JSON.stringify({ id: open.id, title: open.title, company: open.company, text: open.description || open.excerpt }))} className="btn-secondary text-sm">
+              <Link
+                href={`/resume?jd=${encodeURIComponent(open.id)}`}
+                onClick={() => sessionStorage.setItem('offerline_jd', JSON.stringify({ id: open.id, title: open.title, company: open.company, text: `${open.title}\n${open.tags.join(', ')}\n${open.excerpt}` }))}
+                className="btn-secondary text-sm"
+              >
                 Match my resume
               </Link>
             </div>
-            {open.salary && <p className="text-sm text-slate-300 mb-4">Pay: {open.salary}</p>}
-            {state.profile.skills.length > 0 && (
-              <div className="mb-5">
-                <p className="input-label">Your skills mentioned</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {skillMatch(open).length === 0
-                    ? <span className="text-xs text-slate-500">None of your listed skills appear in this post.</span>
-                    : skillMatch(open).map(s => <span key={s} className="px-2 py-0.5 rounded text-xs bg-[#1F7A4D]/10 text-[#17603C] border border-[#1F7A4D]/25">{s}</span>)}
+
+            <section className="rounded-xl border border-[#D6CDBE] bg-[#FBF9F5] p-4 mb-5" aria-label="Offerline Odds">
+              <div className="flex items-center justify-between gap-3 mb-3">
+                <div>
+                  <p className="text-sm font-semibold text-[#050505]">Offerline Odds</p>
+                  <p className="text-xs text-slate-500">How worth your application this listing is.</p>
                 </div>
+                <OddsPill odds={openOdds} />
               </div>
+              <div className="space-y-3">
+                {openOdds.parts.map((p) => (
+                  <div key={p.key}>
+                    <ScoreBar label={p.label} value={p.score} />
+                    <p className="text-xs text-slate-500 mt-1">{p.note}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className="mb-5" aria-label="Trust check">
+              <p className="input-label flex items-center gap-1.5">
+                {trustBand(open.trustScore).tone === 'good' ? <ShieldCheck size={14} className="text-[#17603C]" /> : <ShieldAlert size={14} className={FLAG_TONE[trustBand(open.trustScore).tone]} />}
+                Trust check · {trustBand(open.trustScore).label}
+              </p>
+              {open.trustFlags.length === 0 ? (
+                <p className="text-sm text-slate-400">No fee requests, WhatsApp-only contact, personal-email recruiters, ID requests or easy-money claims found.</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {open.trustFlags.map((f) => (
+                    <li key={f.code} className={cn('text-sm', FLAG_TONE[f.tone])}>{f.label}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            {state.profile.skills.length > 0 && (openOdds.matched.length > 0 || openOdds.missing.length > 0) && (
+              <section className="mb-5" aria-label="Skills">
+                <p className="input-label">Skills</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {openOdds.matched.map((s) => <span key={s} className="px-2 py-0.5 rounded text-xs bg-[#1F7A4D]/10 text-[#17603C] border border-[#1F7A4D]/25">{s}</span>)}
+                  {openOdds.missing.map((s) => <span key={s} className="px-2 py-0.5 rounded text-xs bg-[#E2DACD] text-slate-400 border border-[#C9BFAE]">{s}</span>)}
+                </div>
+                {openOdds.missing.length > 0 && <p className="text-xs text-slate-500 mt-1.5">Grey skills are in the post but not on your profile.</p>}
+              </section>
             )}
-            <div className="text-sm text-slate-300 leading-relaxed whitespace-pre-line break-words">
-              {open.description || open.excerpt}
-            </div>
+
+            <dl className="grid grid-cols-2 gap-3 text-sm mb-5">
+              <div><dt className="text-xs text-slate-500">Type</dt><dd className="text-[#050505]">{EMPLOYMENT_LABEL[open.employmentType]} · {WORK_MODE_LABEL[open.workMode]}</dd></div>
+              <div><dt className="text-xs text-slate-500">Level</dt><dd className="text-[#050505]">{LEVEL_LABEL[open.level]}</dd></div>
+              <div><dt className="text-xs text-slate-500">Pay</dt><dd className="text-[#050505]">{open.salary ?? 'Not disclosed'}</dd></div>
+              <div><dt className="text-xs text-slate-500">Deadline</dt><dd className="text-[#050505]">{open.deadline ? new Date(open.deadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Not stated'}</dd></div>
+              {open.eligibility.length > 0 && <div className="col-span-2"><dt className="text-xs text-slate-500">Open to</dt><dd className="text-[#050505]">{open.eligibility.join(', ')}</dd></div>}
+            </dl>
+
+            {open.excerpt && <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line break-words">{open.excerpt}</p>}
+
             <p className="text-xs text-slate-500 mt-6">
-              Listing from <a className="underline" href={SOURCE_SITES[open.source]} target="_blank" rel="noopener noreferrer">{open.source}</a>. Always confirm details on the employer&apos;s page before applying.
+              {open.verifiedEmployer ? `From ${open.company}'s careers site.` : `From ${open.source}.`} Posted {timeAgo(open.postedAt, now)}. Never pay a fee or share ID documents to get a job.
             </p>
           </aside>
         </>

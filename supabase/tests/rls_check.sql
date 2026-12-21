@@ -36,3 +36,18 @@ end $$;
 reset role;
 select * from results;
 rollback;
+
+-- Live job feed: public can read, nobody but the ingest function can write.
+begin;
+create temp table _jobs_r(t text) on commit drop;
+grant insert, select on _jobs_r to anon;
+set local role anon;
+do $$ begin
+  begin insert into public.jobs(id,source,title,company,url,dedupe_key) values ('x','x','x','x','https://x','x'); insert into _jobs_r values ('FAIL insert allowed'); exception when others then insert into _jobs_r values ('ok insert blocked'); end;
+  begin update public.jobs set title='hacked' where true; insert into _jobs_r values ('FAIL update allowed'); exception when others then insert into _jobs_r values ('ok update blocked'); end;
+  begin delete from public.jobs where true; insert into _jobs_r values ('FAIL delete allowed'); exception when others then insert into _jobs_r values ('ok delete blocked'); end;
+  begin perform public.ingest_jobs('unstop', '[]'::jsonb, true, null); insert into _jobs_r values ('FAIL ingest allowed'); exception when others then insert into _jobs_r values ('ok ingest blocked'); end;
+  begin perform count(*) from private.job_ingest_runs; insert into _jobs_r values ('FAIL private readable'); exception when others then insert into _jobs_r values ('ok private blocked'); end;
+end $$;
+select * from _jobs_r;
+rollback;

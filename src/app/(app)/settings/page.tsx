@@ -42,7 +42,7 @@ export default function SettingsPage() {
         importState({ ...parsed, onboarded: true });
         show(true, `Restored ${parsed.applications.length} applications from backup.`);
       } catch {
-        show(false, 'That file is not an Offerline or PlacementOS backup.');
+        show(false, 'That file is not an Offerline backup.');
       }
     };
     reader.readAsText(file);

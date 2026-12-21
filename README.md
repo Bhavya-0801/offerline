@@ -2,7 +2,7 @@
 
 Run your placement season from one place: track applications, find live openings, match your resume to job descriptions, practise interviews and see which roles you're ready for.
 
-Live: https://placement-os-zeta.vercel.app
+Live: https://offerline.vercel.app
 
 ## Features
 
@@ -10,7 +10,7 @@ Live: https://placement-os-zeta.vercel.app
 | --- | --- |
 | Dashboard | Setup checklist, funnel, readiness for your target roles, upcoming events, alerts |
 | Applications | Board (drag and drop) and table views, edit/delete, timeline notes, schedule events, CSV export |
-| Job board | Live entry-level and internship openings open to candidates in India (Himalayas, Jobicy, optional Adzuna India); save to applications in one click |
+| Job board | Real-time India jobs and internships from Unstop, 35 employers' own careers sites (Greenhouse, Lever, Ashby) and Himalayas remote roles, refreshed every 10–30 minutes and pushed live. Every listing gets a **trust check** (fee requests, WhatsApp-only contact, personal-email recruiters, ID requests, easy-money claims, stale or reposted ghost jobs) and an **Offerline Odds** score combining trust, your skill fit, competition (applicants) and freshness. One-click LinkedIn and Internshala searches with India/entry-level filters |
 | Resume match | Upload PDF/DOCX or paste; skill match, section checks, quantified-impact detection; saved versions with real response rates; optional AI review |
 | Mock interviews | Voice (Chrome/Edge) or typed answers; filler words, pace, STAR structure; optional AI feedback with a model answer |
 | Question bank | Blind 75 (LeetCode links) plus OS, DBMS, networks, OOP, behavioural, HR and system design, with progress tracking |
@@ -30,15 +30,20 @@ Supabase project `offerline`. Schema and policies: `supabase/migrations`. Operat
 | --- | --- |
 | `GEMINI_API_KEY` | Turns on AI resume review and interview feedback. Free key: https://aistudio.google.com/apikey |
 | `GEMINI_MODEL` | Override the model (default `gemini-flash-latest`, falls back to `gemini-2.5-flash`) |
-| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adds on-site Indian job listings. Free key: https://developer.adzuna.com |
 
 Without them, everything else works.
 
 ## API routes
 
-- `GET /api/jobs?q=&level=entry|any&type=any|intern|full-time` — aggregated job listings, cached 1 hour
 - `POST /api/resume/parse` — PDF/DOCX/TXT to text (nothing stored)
 - `GET /api/ai/status`, `POST /api/ai/resume`, `POST /api/ai/interview` — Gemini-backed feedback
+
+## Live job feed
+
+- `supabase/functions/ingest-jobs` — edge function that fetches and normalises listings, runs the trust check (`trust.ts`, unit tested in `tests/trust.test.ts`) and upserts through `public.ingest_jobs()`.
+- pg_cron calls it every 10 minutes for Unstop and Himalayas and every 30 minutes for employer boards. Listings that disappear from an employer board or pass their deadline are closed.
+- The app reads `public.jobs` directly (public read-only RLS) and subscribes to Supabase Realtime for new listings.
+- LinkedIn and Internshala are linked to, not copied: their terms don't allow automated collection.
 
 ## Development
 

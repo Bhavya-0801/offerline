@@ -3,7 +3,7 @@
 ## Architecture
 - **Web app:** Next.js 16 on Vercel (auto-deploys `main`; every PR gets a preview URL). Vercel's edge network load-balances and scales instances automatically; no separate load balancer is needed.
 - **Backend:** Supabase project `offerline` (`cbbnclatyfjawkyrbjdh`, Mumbai / ap-south-1): Auth, Postgres with row-level security, pg_cron.
-- **Secrets:** none are needed in the repo. The Supabase URL and *publishable* key are public by design. Optional server secrets (`GEMINI_API_KEY`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`) live only in Vercel → Settings → Environment Variables. Never add a Supabase service-role key; nothing needs it.
+- **Secrets:** none are needed in the repo. The Supabase URL and *publishable* key are public by design. Optional server secrets (`GEMINI_API_KEY`) live only in Vercel → Settings → Environment Variables. Never add a Supabase service-role key; nothing needs it.
 
 ## CI/CD
 - `.github/workflows/ci.yml` runs on every push and PR: lint, typecheck, unit tests (`npm test`), production build, `npm audit` (high+), and a gitleaks secret scan.
@@ -43,12 +43,13 @@ Supabase's built-in email only delivers to members of the Supabase team and is h
 1. Create a free account with an SMTP provider (e.g. Resend, Brevo) and verify a sending domain.
 2. Supabase → Authentication → Emails → SMTP Settings → enable custom SMTP and enter the provider's host, port, user and password.
 3. Keep **Confirm email** on (Authentication → Sign In / Providers).
-Auth URLs are already set: Site URL `https://placement-os-zeta.vercel.app`, redirects for production, Vercel previews and `localhost:3000`.
+Auth URLs are already set: Site URL `https://offerline.vercel.app`, redirects for production, Vercel previews and `localhost:3000`.
 
 ## Security checks
 - `supabase/tests/rls_check.sql`: row-level security regression test (run in the SQL editor; rolls back).
 - Proxy (`src/proxy.ts`) requires a session for every app page and 404s admin/scanner paths. There are no admin routes.
-- API auth: AI and upload routes require a verified Supabase session (`requireUser`); `/api/jobs`, `/api/health`, `/api/errors` are public and rate limited.
+- API auth: AI and upload routes require a verified Supabase session (`requireUser`); `/api/health`, `/api/errors` are public and rate limited. The job feed is read straight from Supabase (`public.jobs`, select-only for everyone); only the `ingest-jobs` edge function, via the security-definer `ingest_jobs()` granted to `service_role`, can write it.
+- Job feed health: `select * from private.job_ingest_runs order by ran_at desc limit 20;` A source failing repeatedly shows `ok = false` with the error. `select * from public.jobs_feed_status();` gives last success per source.
 - Headers: CSP, HSTS, X-Frame-Options DENY, nosniff, Referrer-Policy, Permissions-Policy.
 
 ## Load test

@@ -15,8 +15,8 @@ const FEATURES = [
   },
   {
     icon: Search,
-    title: 'Live job board',
-    text: 'Entry-level and internship openings you can apply to from India, pulled from public job boards every hour.',
+    title: 'Live India job board',
+    text: 'Jobs and internships from Unstop and employers’ own careers sites, updated every 10 minutes. Each one is checked for scam signs and gets an Odds score for how worth applying it is.',
   },
   {
     icon: FileText,
@@ -216,7 +216,7 @@ export default function LandingPage() {
       <footer className="border-t border-[#D6CDBE]">
         <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
           <Logo size={22} />
-          <p className="text-center sm:text-left">Job listings from Himalayas and Jobicy. Pay data credited where shown.</p>
+          <p className="text-center sm:text-left">Job listings from Unstop, employer careers sites and Himalayas. Pay data credited where shown.</p>
           <nav aria-label="Legal" className="flex gap-4">
             <Link href="/privacy" className="hover:text-[#050505]">Privacy</Link>
             <Link href="/terms" className="hover:text-[#050505]">Terms</Link>

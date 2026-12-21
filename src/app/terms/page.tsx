@@ -24,7 +24,7 @@ export default function TermsPage() {
         <p>We may suspend accounts that break these rules.</p>
       </Section>
       <Section heading="Job listings, pay data and AI feedback">
-        <p>Job listings come from third-party job boards; always confirm details with the employer before applying. Pay figures are published estimates with sources shown. Readiness scores and AI feedback are guidance, not a prediction of any hiring decision. Check AI suggestions before using them and never add skills or experience you don&apos;t have.</p>
+        <p>Job listings come from Unstop, employers' careers sites and other job boards. The trust check and Odds score are automated guidance: a clean result doesn't guarantee a listing is genuine, so confirm details with the employer, and never pay a fee or share ID documents to get a job. Pay figures are published estimates with sources shown. Readiness scores and AI feedback are guidance, not a prediction of any hiring decision. Check AI suggestions before using them and never add skills or experience you don&apos;t have.</p>
       </Section>
       <Section heading="Availability">
         <p>We aim to keep Offerline running but provide it &quot;as is&quot;, without guarantees of uptime or fitness for a particular purpose. Keep your own backups of anything important; you can export them from Settings.</p>
