@@ -246,9 +246,9 @@ async function ashby(): Promise<Job[]> {
 const SOURCES: Record<string, { group: 'fast' | 'ats'; minSeconds: number; complete: boolean; run: () => Promise<Job[]> }> = {
   unstop: { group: 'fast', minSeconds: 240, complete: false, run: async () => [...(await unstop('jobs', 6)), ...(await unstop('internships', 6))] },
   himalayas: { group: 'fast', minSeconds: 240, complete: false, run: himalayas },
-  greenhouse: { group: 'ats', minSeconds: 1200, complete: true, run: greenhouse },
-  lever: { group: 'ats', minSeconds: 1200, complete: true, run: lever },
-  ashby: { group: 'ats', minSeconds: 1200, complete: true, run: ashby },
+  greenhouse: { group: 'ats', minSeconds: 900, complete: true, run: greenhouse },
+  lever: { group: 'ats', minSeconds: 900, complete: true, run: lever },
+  ashby: { group: 'ats', minSeconds: 900, complete: true, run: ashby },
 };
 
 function serviceKey(): string {
