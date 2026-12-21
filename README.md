@@ -1,106 +1,51 @@
-# PlacementOS
-> **“Placement Ka Pressure™ — turned into a system.”**
+# Offerline
 
-PlacementOS is an all-in-one student placement command center engineered specifically for engineering students navigating campus drives, off-campus jobs, technical interviews, online assessments (OAs), and resume iterations.
+Run your placement season from one place: track applications, find live openings, match your resume to job descriptions, practise interviews and see which roles you're ready for.
 
----
+Live: https://placement-os-zeta.vercel.app
 
-## 🚀 Key Features
+## Features
 
-### 1. ⚡ Command Center (`/dashboard`)
-- Real-time placement metrics: Applications, Assessments, Interviews, Offers, and Ghosted rates.
-- 6-stage interactive application conversion funnel.
-- Composite Placement Readiness Gauge (0–100%) dynamically calculated across DSA, projects, CGPA, and interview scores.
-- Upcoming deadlines & interview rounds agenda widget.
-- Actionable AI-driven insights based on your pipeline health.
+| Area | What it does |
+| --- | --- |
+| Dashboard | Setup checklist, funnel, readiness for your target roles, upcoming events, alerts |
+| Applications | Board (drag and drop) and table views, edit/delete, timeline notes, schedule events, CSV export |
+| Job board | Live entry-level and internship openings open to candidates in India (Himalayas, Jobicy, optional Adzuna India); save to applications in one click |
+| Resume match | Upload PDF/DOCX or paste; skill match, section checks, quantified-impact detection; saved versions with real response rates; optional AI review |
+| Mock interviews | Voice (Chrome/Edge) or typed answers; filler words, pace, STAR structure; optional AI feedback with a model answer |
+| Question bank | Blind 75 (LeetCode links) plus OS, DBMS, networks, OOP, behavioural, HR and system design, with progress tracking |
+| Role readiness | Scores against 9 entry-level roles, what-if simulator, published fresher pay with sources |
+| Insights | Response rate by source, referral vs cold, weekly activity, follow-up email templates |
+| Calendar | Month view, `.ics` export with reminders |
 
-### 2. 🛡️ War Room (`/war-room`)
-- Multi-view application tracker: Drag-and-drop Kanban board & searchable table view.
-- Complete CRUD operations with company branding colors and tags.
-- Detailed slide-over application drawer with event history timeline, referral tracking, and salary/stipend tags.
-- Quick status progression (Applied ➔ OA ➔ OA Cleared ➔ Interview ➔ Offer / Rejected / Ghosted).
+All user data is stored in the browser (localStorage). Back up and restore from Settings.
 
-### 3. 📄 Resume Intelligence (`/resume-intelligence`)
-- Deterministic ATS score calculation engine (no external API keys needed).
-- Match vs. missing skill breakdown for any target Job Description (JD).
-- Multi-dimensional scoring: ATS compatibility, Technical keyword density, Impact statement strength, and Experience alignment.
-- Actionable recommendations with bullet-point improvement tips.
-- Multi-version resume manager with response rate A/B analytics.
+## Environment variables (all optional)
 
-### 4. 🎙️ Interview Replay (`/interview-replay`)
-- Interactive mock interview simulation across Technical, Behavioral, HR, and Rapid-fire rounds.
-- Real-time Web Speech recognition transcription with instant typing fallback.
-- Answer analytics: Words per minute (WPM), filler word frequency detection, and STAR method structure evaluation.
-- Historical session playback with detailed report cards and improvement notes.
+| Variable | Purpose |
+| --- | --- |
+| `GEMINI_API_KEY` | Turns on AI resume review and interview feedback. Free key: https://aistudio.google.com/apikey |
+| `GEMINI_MODEL` | Override the model (default `gemini-flash-latest`, falls back to `gemini-2.5-flash`) |
+| `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adds on-site Indian job listings. Free key: https://developer.adzuna.com |
 
-### 5. 🧠 Placement Twin (`/placement-twin`)
-- Role benchmark matrices for 5 key profiles: Frontend Engineer, Backend Engineer, Full-Stack Engineer, Data Scientist, and DevOps Engineer.
-- Interactive "What-If" simulator: See how solving +50 DSA problems or building another full-stack project increases your selection probability.
-- 4-week step-by-step personalized placement prep roadmap.
+Without them, everything else works.
 
-### 6. 👻 Ghosted Analytics (`/ghosted`)
-- Turn rejection and silence into data-driven strategy.
-- Automated ghosting detection based on customizable threshold days.
-- Source efficacy analysis (LinkedIn vs. Referrals vs. Campus vs. Career Portals).
-- Pre-drafted professional follow-up email templates ready to copy and send.
+## API routes
 
-### 7. 🛠️ Supporting Tools
-- **Skills Matrix (`/skills`)**: Category-wise skill level tracker and LeetCode/DSA problem counter.
-- **Calendar & Deadlines (`/calendar`)**: Month and agenda view with one-click `.ics` export for Google/Apple Calendar.
-- **Student Profile (`/profile`)**: Academic CGPA, portfolio, credentials, and social links.
-- **Workspace Settings (`/settings`)**: Ghosted threshold configuration, dark/light theme, and offline JSON backup/restore.
+- `GET /api/jobs?q=&level=entry|any&type=any|intern|full-time` — aggregated job listings, cached 1 hour
+- `POST /api/resume/parse` — PDF/DOCX/TXT to text (nothing stored)
+- `GET /api/ai/status`, `POST /api/ai/resume`, `POST /api/ai/interview` — Gemini-backed feedback
 
----
+## Development
 
-## 💻 Tech Stack
-
-- **Framework**: Next.js 16 (App Router with Turbopack)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS v4 + Deep Dark Glassmorphism Design System
-- **Icons**: Lucide React + custom inline SVGs
-- **Charts**: Recharts
-- **Storage**: Offline-first `localStorage` sandbox with pre-seeded demo dataset
-
----
-
-## 📦 Getting Started
-
-### Prerequisites
-- Node.js 18+ installed
-- npm or pnpm
-
-### Installation
 ```bash
-# Clone the repository
-git clone https://github.com/your-username/placement-os.git
-cd placement-os
-
-# Install dependencies
 npm install
-
-# Run the local development server
 npm run dev
-```
-
-Visit [http://localhost:3000](http://localhost:3000) to view PlacementOS.
-
----
-
-## 🚢 Building for Production
-
-```bash
-# Lint code
-npm run lint
-
-# Build optimized production bundle
 npm run build
-
-# Start production server
-npm run start
 ```
 
----
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, Recharts.
 
-## 🔒 Privacy & Offline First
+## Data sources
 
-PlacementOS runs entirely inside your browser. All student details, notes, interview answers, and resumes are saved in your browser's `localStorage` sandbox. No external servers or API keys are required. You can export a complete JSON backup anytime from Settings.
+Pay figures: AmbitionBox, PayScale, Levels.fyi and Deloitte (as compiled by Masai School, Dec 2026), Dheya and Jobipo. Each figure links to its source in the app. Readiness thresholds are Offerline's guidance, not company cut-offs.

@@ -1,5 +1,6 @@
 import type { UserProfile, RoleScore, RoleProfile } from './types';
-import { DEMO_ROLE_PROFILES } from './demo-data';
+import { ROLE_PROFILES } from './roles';
+import { findUserSkill, hasSkill } from './skills';
 
 const SKILL_LEVEL_SCORES: Record<string, number> = {
   beginner: 30,
@@ -9,8 +10,6 @@ const SKILL_LEVEL_SCORES: Record<string, number> = {
 };
 
 export function calculateRoleScore(profile: UserProfile, role: RoleProfile): RoleScore {
-  const userSkillNames = profile.skills.map(s => s.name.toLowerCase());
-  const userSkillMap = new Map(profile.skills.map(s => [s.name.toLowerCase(), s]));
 
   // Skills score
   let skillScore = 0;
@@ -20,7 +19,7 @@ export function calculateRoleScore(profile: UserProfile, role: RoleProfile): Rol
 
   for (const req of role.requiredSkills) {
     totalWeight += req.weight;
-    const userSkill = userSkillMap.get(req.skill.toLowerCase());
+    const userSkill = findUserSkill(profile.skills, req.skill);
     if (userSkill) {
       const levelScore = SKILL_LEVEL_SCORES[userSkill.level] || 0;
       skillScore += (levelScore / 100) * req.weight;
@@ -41,7 +40,7 @@ export function calculateRoleScore(profile: UserProfile, role: RoleProfile): Rol
     Math.min(100, (profile.dsaSolved / role.dsaRequired) * 100);
 
   // Projects score
-  const projectScore = Math.min(100, (profile.projects / role.projectsRequired) * 80 + (profile.openSourceContributions > 0 ? 20 : 0));
+  const projectScore = Math.min(100, (profile.projects / Math.max(1, role.projectsRequired)) * 80 + (profile.openSourceContributions > 0 ? 20 : 0));
 
   // Experience bonus
   const experienceScore = role.internshipBonus
@@ -73,10 +72,10 @@ export function calculateRoleScore(profile: UserProfile, role: RoleProfile): Rol
   if (profile.internships === 0 && role.internshipBonus) {
     recommendations.push('Add an internship or relevant project experience');
   }
-  if (role.systemDesignRequired && !userSkillNames.includes('system design')) {
+  if (role.systemDesignRequired && !hasSkill(profile.skills, 'System Design')) {
     recommendations.push('Study System Design fundamentals — required for this role');
   }
-  const missingNiceToHave = role.niceToHave.filter(s => !userSkillNames.includes(s.toLowerCase()));
+  const missingNiceToHave = role.niceToHave.filter(s => !hasSkill(profile.skills, s));
   if (missingNiceToHave.length > 0) {
     recommendations.push(`Nice to have: ${missingNiceToHave.slice(0, 2).join(', ')}`);
   }
@@ -94,7 +93,7 @@ export function calculateRoleScore(profile: UserProfile, role: RoleProfile): Rol
 }
 
 export function calculateAllRoleScores(profile: UserProfile): RoleScore[] {
-  return DEMO_ROLE_PROFILES
+  return ROLE_PROFILES
     .map(role => calculateRoleScore(profile, role))
     .sort((a, b) => b.score - a.score);
 }
@@ -108,7 +107,8 @@ export function simulateImprovement(
 
   switch (modification.type) {
     case 'skill': {
-      const existing = modifiedProfile.skills.findIndex(s => s.name.toLowerCase() === String(modification.value).toLowerCase());
+      const match = findUserSkill(modifiedProfile.skills, String(modification.value));
+      const existing = match ? modifiedProfile.skills.indexOf(match) : -1;
       if (existing >= 0) {
         const skills = [...modifiedProfile.skills];
         skills[existing] = { ...skills[existing], level: 'intermediate' };

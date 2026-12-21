@@ -1,117 +1,50 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { useApp } from '@/lib/context';
-import {
-  Briefcase, Award, MessageSquare, Trophy, TrendingUp,
-  AlertCircle, Calendar, ChevronRight, Zap, ArrowRight, Clock
-} from 'lucide-react';
-import { StatCard, ProgressRing, ScoreBar, InsightCard, AnimatedNumber } from '@/components/ui';
-import { formatDateShort, daysUntil, getStatusLabel, cn } from '@/lib/utils';
 import Link from 'next/link';
 import {
-  ResponsiveContainer, FunnelChart, Funnel, LabelList, Cell,
-  BarChart, Bar, XAxis, YAxis, Tooltip,
-} from 'recharts';
-import { calculateAllRoleScores } from '@/lib/placement-twin';
+  Briefcase, Award, MessageSquare, Trophy, ChevronRight, Plus, Search,
+  CheckCircle2, Circle, AlertTriangle, Bell,
+} from 'lucide-react';
+import { useApp } from '@/lib/context';
+import { StatCard, ProgressRing, ScoreBar, StatusBadge } from '@/components/ui';
+import { daysUntil, cn, formatDateShort } from '@/lib/utils';
+import { calculateAllRoleScores } from '@/lib/readiness';
+import { ROLE_PROFILES } from '@/lib/roles';
+import { QUESTION_BANK } from '@/lib/question-bank';
+import type { Application, CalendarEvent } from '@/lib/types';
 
-function ApplicationFunnel({ applications }: { applications: ReturnType<typeof useApp>['state']['applications'] }) {
-  const statusOrder = ['applied', 'assessment', 'oa-cleared', 'interview', 'hr', 'offer'];
-  const counts = {
-    Applied: applications.filter(a => !['saved', 'rejected', 'ghosted'].includes(a.status)).length,
-    'OA / Test': applications.filter(a => ['assessment', 'oa-cleared', 'interview', 'hr', 'offer'].includes(a.status)).length,
-    Interview: applications.filter(a => ['interview', 'hr', 'offer'].includes(a.status)).length,
-    Offer: applications.filter(a => a.status === 'offer').length,
-  };
+const PIPELINE = new Set(['applied', 'assessment', 'oa-cleared', 'interview', 'hr', 'offer', 'rejected', 'ghosted']);
 
-  const data = Object.entries(counts).map(([name, value]) => ({ name, value }));
-  const max = data[0]?.value || 1;
+function Funnel({ applications }: { applications: Application[] }) {
+  const rows = [
+    { name: 'Applied', value: applications.filter(a => PIPELINE.has(a.status)).length },
+    { name: 'Assessment', value: applications.filter(a => ['assessment', 'oa-cleared', 'interview', 'hr', 'offer'].includes(a.status)).length },
+    { name: 'Interview', value: applications.filter(a => ['interview', 'hr', 'offer'].includes(a.status)).length },
+    { name: 'Offer', value: applications.filter(a => a.status === 'offer').length },
+  ];
+  const max = rows[0].value || 1;
+  const shades = ['#2f6fed', '#3b7bf5', '#6198f7', '#22a06b'];
 
-  return (
-    <div className="space-y-3">
-      {data.map((item, i) => {
-        const pct = Math.round((item.value / max) * 100);
-        const convPct = i > 0 ? Math.round((item.value / (data[i - 1]?.value || 1)) * 100) : 100;
-        return (
-          <div key={item.name}>
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="text-sm text-slate-300 font-medium">{item.name}</span>
-              <div className="flex items-center gap-3">
-                {i > 0 && (
-                  <span className="text-xs text-slate-500">{convPct}% conversion</span>
-                )}
-                <span className="text-sm font-bold text-white">{item.value}</span>
-              </div>
-            </div>
-            <div className="h-8 bg-white/3 rounded-lg overflow-hidden">
-              <div
-                className="h-full rounded-lg flex items-center px-3"
-                style={{
-                  width: `${Math.max(pct, 8)}%`,
-                  background: `linear-gradient(90deg, rgba(124,58,237,${0.7 - i * 0.15}), rgba(6,182,212,${0.5 - i * 0.1}))`,
-                  transition: 'width 1s ease',
-                }}
-              >
-                {item.value > 0 && (
-                  <span className="text-xs font-semibold text-white/90">{item.value}</span>
-                )}
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-}
-
-function UpcomingEvents({ events }: { events: ReturnType<typeof useApp>['state']['calendarEvents'] }) {
-  const upcoming = events
-    .filter(e => !e.completed && new Date(e.date) >= new Date())
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .slice(0, 5);
-
-  const typeColors: Record<string, string> = {
-    oa: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/20',
-    interview: 'bg-purple-500/20 text-purple-400 border-purple-500/20',
-    deadline: 'bg-red-500/20 text-red-400 border-red-500/20',
-    'follow-up': 'bg-blue-500/20 text-blue-400 border-blue-500/20',
-    task: 'bg-slate-500/20 text-slate-400 border-slate-500/20',
-    other: 'bg-cyan-500/20 text-cyan-400 border-cyan-500/20',
-  };
-
-  const typeLabels: Record<string, string> = {
-    oa: 'OA', interview: 'Interview', deadline: 'Deadline',
-    'follow-up': 'Follow-up', task: 'Task', other: 'Event',
-  };
-
-  if (upcoming.length === 0) {
-    return <p className="text-sm text-slate-400 py-4">No upcoming events. Add some in Calendar!</p>;
+  if (rows[0].value === 0) {
+    return <p className="text-sm text-slate-500 py-6">Your funnel appears once you mark an application as applied.</p>;
   }
 
   return (
-    <div className="space-y-2">
-      {upcoming.map(event => {
-        const days = daysUntil(event.date);
+    <div className="space-y-3">
+      {rows.map((row, i) => {
+        const conv = i > 0 && rows[i - 1].value > 0 ? Math.round((row.value / rows[i - 1].value) * 100) : null;
         return (
-          <div key={event.id} className="flex items-start gap-3 p-3 rounded-xl bg-white/3 border border-white/5 hover:bg-white/5 transition-colors">
-            <div className="flex-shrink-0 text-center min-w-[44px]">
-              <p className="text-xs text-slate-500">{new Date(event.date).toLocaleDateString('en', { month: 'short' })}</p>
-              <p className="text-lg font-bold text-white leading-tight">{new Date(event.date).getDate()}</p>
+          <div key={row.name}>
+            <div className="flex items-center justify-between mb-1.5 text-sm">
+              <span className="text-slate-300">{row.name}</span>
+              <span className="flex items-center gap-3">
+                {conv !== null && <span className="text-xs text-slate-500">{conv}% of previous</span>}
+                <span className="font-semibold text-white tabular-nums w-6 text-right">{row.value}</span>
+              </span>
             </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-0.5">
-                <span className={cn('badge text-[10px]', typeColors[event.type] || typeColors.other)}>
-                  {typeLabels[event.type] || 'Event'}
-                </span>
-                {days <= 1 && (
-                  <span className="text-[10px] text-red-400 font-semibold">
-                    {days === 0 ? 'Today!' : 'Tomorrow!'}
-                  </span>
-                )}
-              </div>
-              <p className="text-sm font-medium text-white truncate">{event.title}</p>
-              {event.company && <p className="text-xs text-slate-400">{event.company}</p>}
-              {event.time && <p className="text-xs text-slate-500">{event.time}</p>}
+            <div className="h-2.5 bg-[#1b2028] rounded-full overflow-hidden">
+              <div className="h-full rounded-full transition-all duration-700" style={{ width: `${row.value ? Math.max((row.value / max) * 100, 3) : 0}%`, background: shades[i] }} />
             </div>
           </div>
         );
@@ -120,271 +53,254 @@ function UpcomingEvents({ events }: { events: ReturnType<typeof useApp>['state']
   );
 }
 
-function PriorityActions({ applications }: { applications: ReturnType<typeof useApp>['state']['applications'] }) {
-  const high = applications.filter(a => a.priority === 'high' && !['rejected', 'ghosted', 'offer'].includes(a.status)).slice(0, 3);
+function Upcoming({ events }: { events: CalendarEvent[] }) {
+  const upcoming = events
+    .filter(e => !e.completed && daysUntil(e.date) >= 0)
+    .slice()
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .slice(0, 5);
 
-  if (high.length === 0) return <p className="text-sm text-slate-400">No high priority items.</p>;
+  const typeLabels: Record<string, string> = {
+    oa: 'Assessment', interview: 'Interview', deadline: 'Deadline', 'follow-up': 'Follow-up', task: 'Task', other: 'Event',
+  };
+
+  if (upcoming.length === 0) {
+    return (
+      <p className="text-sm text-slate-500">
+        Nothing scheduled. <Link href="/calendar" className="text-[#6198f7] hover:underline">Add an event</Link>
+      </p>
+    );
+  }
 
   return (
-    <div className="space-y-3">
-      {high.map(app => (
-        <div key={app.id} className="p-3 rounded-xl border border-red-500/10 bg-red-500/5">
-          <div className="flex items-start justify-between gap-2 mb-1">
-            <div className="flex items-center gap-2">
-              <div
-                className="w-6 h-6 rounded text-[9px] font-bold text-white flex items-center justify-center flex-shrink-0"
-                style={{ backgroundColor: app.companyColor + '44', border: `1px solid ${app.companyColor}33` }}
-              >
-                {app.companyInitials.slice(0, 2)}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">{app.company}</p>
-                <p className="text-xs text-slate-400">{app.role}</p>
-              </div>
+    <ul className="divide-y divide-[#222831]">
+      {upcoming.map(event => {
+        const days = daysUntil(event.date);
+        const d = new Date(event.date + 'T00:00:00');
+        return (
+          <li key={event.id} className="flex items-start gap-3 py-2.5 first:pt-0 last:pb-0">
+            <div className="text-center w-10 flex-shrink-0">
+              <p className="text-[10px] uppercase text-slate-500">{d.toLocaleDateString('en-IN', { month: 'short' })}</p>
+              <p className="text-base font-semibold text-white leading-tight">{d.getDate()}</p>
             </div>
-            <span className="badge text-[10px] bg-red-500/10 text-red-400 border-red-500/20 flex-shrink-0">HIGH</span>
-          </div>
-          {app.nextAction && (
-            <p className="text-xs text-slate-300 mt-2">→ {app.nextAction}</p>
-          )}
-          {app.deadline && (
-            <p className="text-xs text-amber-400 mt-1 flex items-center gap-1">
-              <Clock size={10} /> {daysUntil(app.deadline)} days until deadline
-            </p>
-          )}
-        </div>
-      ))}
-    </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-medium text-white truncate">{event.title}</p>
+              <p className="text-xs text-slate-500">
+                {typeLabels[event.type] || 'Event'}
+                {event.company ? ` · ${event.company}` : ''}
+                {event.time ? ` · ${event.time}` : ''}
+                {days === 0 ? ' · Today' : days === 1 ? ' · Tomorrow' : ''}
+              </p>
+            </div>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
 export default function DashboardPage() {
-  const { state } = useApp();
-  const { applications, interviewSessions, profile, calendarEvents } = state;
+  const { state, alerts } = useApp();
+  const { applications, interviewSessions, profile, calendarEvents, resumeAnalyses, practiceProgress } = state;
 
-  const stats = useMemo(() => ({
-    total: applications.length,
-    oa: applications.filter(a => ['assessment', 'oa-cleared', 'interview', 'hr', 'offer'].includes(a.status)).length,
-    interviews: applications.filter(a => ['interview', 'hr', 'offer'].includes(a.status)).length,
-    offers: applications.filter(a => a.status === 'offer').length,
-  }), [applications]);
+  const stats = useMemo(() => {
+    const applied = applications.filter(a => PIPELINE.has(a.status));
+    const responded = applied.filter(a => ['assessment', 'oa-cleared', 'interview', 'hr', 'offer', 'rejected'].includes(a.status));
+    return {
+      active: applications.filter(a => ['applied', 'assessment', 'oa-cleared', 'interview', 'hr'].includes(a.status)).length,
+      shortlist: applications.filter(a => a.status === 'saved').length,
+      oa: applications.filter(a => ['assessment', 'oa-cleared', 'interview', 'hr', 'offer'].includes(a.status)).length,
+      interviews: applications.filter(a => ['interview', 'hr', 'offer'].includes(a.status)).length,
+      offers: applications.filter(a => a.status === 'offer').length,
+      responseRate: applied.length ? Math.round((responded.length / applied.length) * 100) : null,
+    };
+  }, [applications]);
 
-  const readiness = useMemo(() => {
-    const scores = calculateAllRoleScores(profile);
-    return scores.length > 0 ? Math.round(scores.slice(0, 3).reduce((s, r) => s + r.score, 0) / 3) : 0;
-  }, [profile]);
+  const targetRoles = useMemo(() => {
+    const preferred = ROLE_PROFILES.filter(r => profile.preferredRoles.includes(r.title));
+    return preferred.length ? preferred : ROLE_PROFILES.slice(0, 1);
+  }, [profile.preferredRoles]);
 
-  const readinessBreakdown = [
-    { label: 'Resume', value: 82 },
-    { label: 'DSA', value: Math.min(100, Math.round((profile.dsaSolved / 300) * 100)) },
-    { label: 'Projects', value: Math.min(100, profile.projects * 20 + 20) },
-    { label: 'Interview', value: interviewSessions.length > 0 ? Math.round(interviewSessions[interviewSessions.length - 1]?.score || 65) : 50 },
-    { label: 'Skills', value: Math.min(100, profile.skills.length * 5) },
-    { label: 'Experience', value: profile.internships > 0 ? 75 : 45 },
+  const roleScores = useMemo(() => {
+    const ids = new Set(targetRoles.map(r => r.id));
+    return calculateAllRoleScores(profile).filter(s => ids.has(s.roleId));
+  }, [profile, targetRoles]);
+
+  const readiness = roleScores.length ? Math.round(roleScores.reduce((s, r) => s + r.score, 0) / roleScores.length) : 0;
+
+  const dsaTarget = Math.max(...targetRoles.map(r => r.dsaRequired));
+  const projTarget = Math.max(...targetRoles.map(r => r.projectsRequired));
+  const lastResume = resumeAnalyses[0];
+  const recentInterviews = interviewSessions.slice(0, 5);
+  const interviewAvg = recentInterviews.length ? Math.round(recentInterviews.reduce((s, x) => s + x.score, 0) / recentInterviews.length) : null;
+  const solved = QUESTION_BANK.filter(q => practiceProgress[q.id] === 'solved').length;
+
+  const breakdown = [
+    { label: `DSA (${profile.dsaSolved} of ${dsaTarget})`, value: Math.min(100, Math.round((profile.dsaSolved / dsaTarget) * 100)) },
+    { label: `Projects (${profile.projects} of ${projTarget})`, value: Math.min(100, Math.round((profile.projects / projTarget) * 100)) },
+    { label: lastResume ? 'Last resume match' : 'Resume match (not run yet)', value: lastResume?.overallScore ?? 0 },
+    { label: interviewAvg !== null ? 'Mock interview average' : 'Mock interviews (none yet)', value: interviewAvg ?? 0 },
+    { label: `Question bank (${solved} of ${QUESTION_BANK.length})`, value: Math.round((solved / QUESTION_BANK.length) * 100) },
   ];
+
+  const checklist = [
+    { done: applications.length > 0, label: 'Add your first application or save a job', href: '/jobs' },
+    { done: resumeAnalyses.length > 0, label: 'Match your resume to a job description', href: '/resume' },
+    { done: interviewSessions.length > 0, label: 'Complete a mock interview', href: '/interviews' },
+    { done: Object.keys(practiceProgress).length >= 5, label: 'Work through 5 practice questions', href: '/practice' },
+    { done: calendarEvents.length > 0, label: 'Put a deadline or interview on your calendar', href: '/calendar' },
+  ];
+  const checklistDone = checklist.filter(c => c.done).length;
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = profile.name.split(' ')[0] || 'there';
 
-  const recentActivity = applications
-    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
-    .slice(0, 5);
+  const recent = applications
+    .slice()
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 6);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="flex items-start justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-slate-400 text-sm">{greeting},</p>
-          <h1 className="text-2xl md:text-3xl font-bold text-white">{profile.name} 👋</h1>
-          <p className="text-violet-400 text-sm mt-1">Placement Ka Pressure™ — let's work through it.</p>
+          <p className="text-sm text-slate-500">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+          <h1 className="text-2xl font-semibold text-white tracking-tight">{greeting}, {firstName}</h1>
         </div>
-        <Link href="/war-room" className="btn-primary text-sm hidden md:flex">
-          + Add Application
-        </Link>
+        <div className="flex gap-2">
+          <Link href="/jobs" className="btn-secondary text-sm"><Search size={15} /> Find jobs</Link>
+          <Link href="/applications?new=1" className="btn-primary text-sm"><Plus size={15} /> Add application</Link>
+        </div>
       </div>
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard
-          label="Applications"
-          value={stats.total}
-          icon={<Briefcase size={18} className="text-violet-400" />}
-          accent="violet"
-        />
-        <StatCard
-          label="OA / Tests"
-          value={stats.oa}
-          icon={<Award size={18} className="text-cyan-400" />}
-          accent="cyan"
-        />
-        <StatCard
-          label="Interviews"
-          value={stats.interviews}
-          icon={<MessageSquare size={18} className="text-purple-400" />}
-          accent="violet"
-        />
-        <StatCard
-          label={stats.offers > 0 ? 'Offer 🎉' : 'Offers'}
-          value={stats.offers}
-          icon={<Trophy size={18} className="text-green-400" />}
-          accent="green"
-        />
+      {checklistDone < checklist.length && (
+        <div className="panel p-5">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h2 className="text-sm font-semibold text-white">Get set up</h2>
+              <p className="text-xs text-slate-500">{checklistDone} of {checklist.length} done</p>
+            </div>
+            <div className="w-32 h-1.5 bg-[#1b2028] rounded-full overflow-hidden">
+              <div className="h-full bg-[#2f6fed] rounded-full" style={{ width: `${(checklistDone / checklist.length) * 100}%` }} />
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-2">
+            {checklist.map(item => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={cn(
+                  'flex items-start gap-2 p-3 rounded-lg border text-sm transition-colors',
+                  item.done ? 'border-[#222831] text-slate-500' : 'border-[#2d3440] text-slate-200 hover:border-[#2f6fed]'
+                )}
+              >
+                {item.done ? <CheckCircle2 size={16} className="text-[#22a06b] flex-shrink-0 mt-0.5" /> : <Circle size={16} className="text-slate-600 flex-shrink-0 mt-0.5" />}
+                <span className={cn(item.done && 'line-through')}>{item.label}</span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard label={`Active applications${stats.shortlist ? ` · ${stats.shortlist} shortlisted` : ''}`} value={stats.active} icon={<Briefcase size={17} />} accent="violet" />
+        <StatCard label="Reached assessment" value={stats.oa} icon={<Award size={17} />} accent="cyan" />
+        <StatCard label="Reached interview" value={stats.interviews} icon={<MessageSquare size={17} />} accent="amber" />
+        <StatCard label="Offers" value={stats.offers} icon={<Trophy size={17} />} accent="green" />
       </div>
 
-      {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left: Funnel + Events */}
         <div className="lg:col-span-2 space-y-6">
-          {/* Application Funnel */}
-          <div className="glass-card p-6">
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="text-lg font-bold text-white">Application Funnel</h2>
-                <p className="text-xs text-slate-400">Where your applications are dropping</p>
-              </div>
-              <Link href="/ghosted" className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1">
-                Full Analytics <ChevronRight size={12} />
-              </Link>
-            </div>
-            <ApplicationFunnel applications={applications} />
-          </div>
-
-          {/* Recent Activity */}
-          <div className="glass-card p-6">
+          <section className="panel p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-white">Recent Activity</h2>
-              <Link href="/war-room" className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1">
-                View All <ChevronRight size={12} />
-              </Link>
+              <div>
+                <h2 className="text-base font-semibold text-white">Application funnel</h2>
+                <p className="text-xs text-slate-500">
+                  {stats.responseRate !== null ? `${stats.responseRate}% of applications got a response` : 'How far your applications get'}
+                </p>
+              </div>
+              <Link href="/insights" className="text-xs text-[#6198f7] hover:underline flex items-center gap-1">Insights <ChevronRight size={12} /></Link>
             </div>
-            <div className="space-y-2">
-              {recentActivity.map(app => (
-                <div key={app.id} className="flex items-center gap-3 p-3 rounded-xl bg-white/3 border border-white/5 hover:bg-white/5 transition-colors">
-                  <div
-                    className="w-9 h-9 rounded-xl flex items-center justify-center text-[11px] font-bold text-white flex-shrink-0"
-                    style={{ backgroundColor: app.companyColor + '33', border: `1px solid ${app.companyColor}44` }}
-                  >
-                    {app.companyInitials.slice(0, 2)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-white truncate">{app.company}</p>
-                    <p className="text-xs text-slate-400 truncate">{app.role}</p>
-                  </div>
-                  <div className="text-right flex-shrink-0">
-                    <span className={cn('badge text-[10px]', {
-                      'text-blue-400 bg-blue-400/10 border-blue-400/20': app.status === 'applied',
-                      'text-yellow-400 bg-yellow-400/10 border-yellow-400/20': app.status === 'assessment',
-                      'text-cyan-400 bg-cyan-400/10 border-cyan-400/20': app.status === 'oa-cleared',
-                      'text-purple-400 bg-purple-400/10 border-purple-400/20': app.status === 'interview',
-                      'text-pink-400 bg-pink-400/10 border-pink-400/20': app.status === 'hr',
-                      'text-green-400 bg-green-400/10 border-green-400/20': app.status === 'offer',
-                      'text-red-400 bg-red-400/10 border-red-400/20': app.status === 'rejected',
-                      'text-gray-400 bg-gray-400/10 border-gray-400/20': app.status === 'ghosted',
-                      'text-slate-400 bg-slate-400/10 border-slate-400/20': app.status === 'saved',
-                    })}>
-                      {getStatusLabel(app.status)}
-                    </span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+            <Funnel applications={applications} />
+          </section>
 
-          {/* Interview Progress */}
-          {interviewSessions.length > 0 && (
-            <div className="glass-card p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="text-lg font-bold text-white">Interview Progress</h2>
-                  <p className="text-xs text-slate-400">Score improvement over practice sessions</p>
-                </div>
-                <Link href="/interview-replay" className="text-xs text-violet-400 hover:text-violet-300 flex items-center gap-1">
-                  Practice Now <ArrowRight size={12} />
-                </Link>
-              </div>
-              <div className="flex items-end gap-3 h-28">
-                {interviewSessions.map((session, i) => (
-                  <div key={session.id} className="flex-1 flex flex-col items-center gap-1">
-                    <span className="text-xs font-bold text-white">{session.score}</span>
-                    <div
-                      className="w-full rounded-t-lg bg-gradient-to-t from-violet-600 to-violet-400"
-                      style={{ height: `${session.score}%` }}
-                    />
-                    <span className="text-[9px] text-slate-500">#{i + 1}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="flex items-center gap-4 mt-3">
-                <div className="flex items-center gap-1.5">
-                  <TrendingUp size={14} className="text-green-400" />
-                  <span className="text-xs text-green-400 font-medium">
-                    +{interviewSessions[interviewSessions.length - 1].score - interviewSessions[0].score} points improvement
-                  </span>
-                </div>
-                <span className="text-xs text-slate-400">{interviewSessions.length} sessions</span>
-              </div>
+          <section className="panel p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-semibold text-white">Recently updated</h2>
+              <Link href="/applications" className="text-xs text-[#6198f7] hover:underline flex items-center gap-1">All applications <ChevronRight size={12} /></Link>
             </div>
-          )}
+            {recent.length === 0 ? (
+              <div className="py-8 text-center">
+                <p className="text-sm text-slate-400 mb-3">No applications yet.</p>
+                <div className="flex justify-center gap-2">
+                  <Link href="/jobs" className="btn-secondary text-sm">Browse live jobs</Link>
+                  <Link href="/applications?new=1" className="btn-primary text-sm">Add one manually</Link>
+                </div>
+              </div>
+            ) : (
+              <ul className="divide-y divide-[#222831]">
+                {recent.map(app => (
+                  <li key={app.id}>
+                    <Link href={`/applications?open=${app.id}`} className="flex items-center gap-3 py-2.5 hover:bg-[#181d24] -mx-2 px-2 rounded-md">
+                      <span className="w-8 h-8 rounded-md flex items-center justify-center text-[11px] font-semibold text-white flex-shrink-0" style={{ backgroundColor: app.companyColor }}>
+                        {app.companyInitials.slice(0, 2)}
+                      </span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-sm font-medium text-white truncate">{app.company}</span>
+                        <span className="block text-xs text-slate-500 truncate">{app.role} · updated {formatDateShort(app.updatedAt)}</span>
+                      </span>
+                      <StatusBadge status={app.status} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
 
-        {/* Right: Readiness + Events + Priority */}
         <div className="space-y-6">
-          {/* Placement Readiness */}
-          <div className="glass-card p-6">
+          <section className="panel p-5">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-white">Readiness</h2>
-              <Link href="/placement-twin" className="text-xs text-violet-400 hover:text-violet-300">
-                Improve →
-              </Link>
+              <div>
+                <h2 className="text-base font-semibold text-white">Readiness</h2>
+                <p className="text-xs text-slate-500 truncate max-w-[200px]">{targetRoles.map(r => r.title).join(', ')}</p>
+              </div>
+              <Link href="/readiness" className="text-xs text-[#6198f7] hover:underline">Details</Link>
             </div>
             <div className="flex justify-center mb-5">
-              <ProgressRing value={readiness} size={120} label="Overall" />
+              <ProgressRing value={readiness} size={116} label="Average" />
             </div>
             <div className="space-y-3">
-              {readinessBreakdown.map(item => (
-                <ScoreBar key={item.label} label={item.label} value={item.value} />
-              ))}
+              {breakdown.map(item => <ScoreBar key={item.label} label={item.label} value={item.value} />)}
             </div>
-          </div>
+          </section>
 
-          {/* Upcoming Events */}
-          <div className="glass-card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-white">Upcoming</h2>
-              <Link href="/calendar" className="text-xs text-violet-400 hover:text-violet-300">
-                Calendar →
-              </Link>
+          <section className="panel p-5">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-base font-semibold text-white">Upcoming</h2>
+              <Link href="/calendar" className="text-xs text-[#6198f7] hover:underline">Calendar</Link>
             </div>
-            <UpcomingEvents events={calendarEvents} />
-          </div>
+            <Upcoming events={calendarEvents} />
+          </section>
 
-          {/* Priority Actions */}
-          <div className="glass-card p-6">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-white">Top Priorities</h2>
-              <Link href="/war-room" className="text-xs text-violet-400 hover:text-violet-300">
-                War Room →
-              </Link>
-            </div>
-            <PriorityActions applications={applications} />
-          </div>
-
-          {/* Quick Insights */}
-          <div className="space-y-3">
-            <InsightCard
-              title="Resume Performance"
-              description="Your Frontend Resume has the highest response rate in your dataset."
-              type="tip"
-            />
-            {profile.internships === 0 && (
-              <InsightCard
-                title="Internship Gap"
-                description="Adding internship experience could boost your readiness by ~15%."
-                type="warning"
-              />
+          <section className="panel p-5">
+            <h2 className="text-base font-semibold text-white mb-3 flex items-center gap-2"><Bell size={15} /> Needs attention</h2>
+            {alerts.length === 0 ? (
+              <p className="text-sm text-slate-500">Nothing urgent right now.</p>
+            ) : (
+              <ul className="space-y-2">
+                {alerts.slice(0, 5).map(a => (
+                  <li key={a.id}>
+                    <Link href={a.link || '/dashboard'} className="flex items-start gap-2 text-sm hover:text-white text-slate-300">
+                      <AlertTriangle size={14} className={cn('mt-0.5 flex-shrink-0', a.type === 'warning' ? 'text-amber-400' : 'text-[#6198f7]')} />
+                      <span>{a.title}<span className="block text-xs text-slate-500">{a.message}</span></span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             )}
-          </div>
+          </section>
         </div>
       </div>
     </div>

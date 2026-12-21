@@ -2,13 +2,10 @@
 
 import React, { useState } from 'react';
 import { useApp } from '@/lib/context';
-import { SectionHeader, ScoreBar, ProgressRing, StatCard } from '@/components/ui';
-import { cn } from '@/lib/utils';
-import {
-  User, GraduationCap, Briefcase, Code, Award, Globe,
-  Mail, Phone, MapPin, CheckCircle2,
-  Save, Sparkles, ExternalLink, BookOpen, Layers, Terminal
-} from 'lucide-react';
+import { SectionHeader, ProgressRing } from '@/components/ui';
+import { cn, getInitials } from '@/lib/utils';
+import { ROLE_PROFILES } from '@/lib/roles';
+import { User, GraduationCap, Globe, Mail, Phone, CheckCircle2, Save, Terminal } from 'lucide-react';
 import type { UserProfile } from '@/lib/types';
 
 function GithubIcon({ size = 14, className }: { size?: number; className?: string }) {
@@ -47,26 +44,34 @@ export default function ProfilePage() {
       Boolean(profile.branch),
       Boolean(profile.cgpa && profile.cgpa > 0),
       Boolean(profile.graduationYear),
-      profile.preferredRoles?.length > 0,
-      profile.preferredLocations?.length > 0,
+      profile.preferredRoles.length > 0,
+      profile.preferredLocations.filter(Boolean).length > 0,
       Boolean(profile.github),
       Boolean(profile.linkedin),
       Boolean(profile.portfolio),
       profile.dsaSolved > 50,
       profile.projects > 1,
-      profile.skills?.length > 4,
+      profile.skills.length > 4,
     ];
     score = Math.round((checks.filter(Boolean).length / checks.length) * 100);
     return score;
   }, [profile]);
 
-  const handleChange = (field: keyof UserProfile, value: any) => {
+  const handleChange = <K extends keyof UserProfile>(field: K, value: UserProfile[K]) => {
     setProfile(prev => ({ ...prev, [field]: value }));
   };
 
   const handleSave = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    updateProfile(profile);
+    // Skills are edited on the Skills page; don't overwrite them from this form's snapshot.
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { skills, ...rest } = profile;
+    updateProfile({
+      ...rest,
+      preferredRoles: rest.preferredRoles.filter(Boolean),
+      preferredLocations: rest.preferredLocations.map(l => l.trim()).filter(Boolean),
+      cgpa: Math.min(10, Math.max(0, rest.cgpa || 0)),
+    });
     setSavedSuccess(true);
     setTimeout(() => setSavedSuccess(false), 3000);
   };
@@ -74,53 +79,51 @@ export default function ProfilePage() {
   return (
     <div className="space-y-6 animate-fade-in max-w-6xl mx-auto">
       <SectionHeader
-        title="Student Placement Profile"
-        subtitle="Manage your academic credentials, project portfolio, DSA metrics, and job targets."
+        title="Profile"
+        subtitle="Your details power readiness scores, job matching and AI feedback. Stored only in this browser."
         action={
           <button
             onClick={() => handleSave()}
-            className="btn btn-primary text-xs flex items-center gap-2"
+            className="btn-primary text-sm"
           >
             {savedSuccess ? <CheckCircle2 size={14} className="text-green-300" /> : <Save size={14} />}
-            {savedSuccess ? 'Changes Saved!' : 'Save Changes'}
+            {savedSuccess ? 'Saved' : 'Save changes'}
           </button>
         }
       />
 
       {/* Header Profile Summary Card */}
-      <div className="glass-card p-6 rounded-2xl border border-white/5 relative overflow-hidden bg-gradient-to-r from-violet-950/20 via-slate-900/40 to-cyan-950/20">
+      <div className="panel p-6">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div className="flex items-center gap-5">
-            <div className="w-20 h-20 rounded-2xl bg-gradient-to-tr from-violet-600 via-indigo-500 to-cyan-400 p-0.5 shadow-xl flex-shrink-0">
-              <div className="w-full h-full bg-[#0d0d21] rounded-2xl flex items-center justify-center font-bold text-2xl text-white">
-                {profile.name.split(' ').map(n => n[0]).join('').slice(0, 2)}
-              </div>
+            <div className="w-16 h-16 rounded-xl bg-[#2f6fed] flex items-center justify-center font-semibold text-xl text-white flex-shrink-0">
+              {getInitials(profile.name || '?')}
             </div>
 
             <div>
               <div className="flex items-center gap-3">
                 <h2 className="text-xl font-bold text-white">{profile.name}</h2>
-                <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-violet-500/20 text-violet-300 font-medium border border-violet-500/30">
+                <span className="badge bg-[#1b2028] text-slate-300 border-[#2d3440]">
                   Class of {profile.graduationYear}
                 </span>
               </div>
               <p className="text-sm text-slate-300 mt-1">
-                {profile.degree} in {profile.branch} • {profile.university}
+                {[profile.degree && profile.branch ? `${profile.degree}, ${profile.branch}` : profile.degree || profile.branch, profile.university].filter(Boolean).join(' · ')}
               </p>
               <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400 mt-2">
-                <span className="flex items-center gap-1.5"><Mail size={13} className="text-slate-500" /> {profile.email}</span>
+                {profile.email && <span className="flex items-center gap-1.5"><Mail size={13} className="text-slate-500" /> {profile.email}</span>}
                 {profile.phone && <span className="flex items-center gap-1.5"><Phone size={13} className="text-slate-500" /> {profile.phone}</span>}
-                <span className="flex items-center gap-1.5 text-cyan-400 font-semibold">CGPA: {profile.cgpa} / 10</span>
+                {profile.cgpa > 0 && <span className="flex items-center gap-1.5 text-slate-300 font-medium">CGPA {profile.cgpa} / 10</span>}
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-4 bg-white/5 p-4 rounded-xl border border-white/5 w-full md:w-auto justify-between md:justify-start">
+          <div className="flex items-center gap-4 bg-[#101318] p-4 rounded-lg border border-[#222831] w-full md:w-auto justify-between md:justify-start">
             <ProgressRing value={completeness} size={64} strokeWidth={6} label="Profile" />
             <div>
               <div className="text-xs font-semibold text-white">Profile Strength</div>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                {completeness >= 80 ? 'Ready for placement drives' : 'Complete missing fields for higher match'}
+                {completeness >= 80 ? 'Well filled in' : 'Fill in the missing fields for better matching'}
               </p>
             </div>
           </div>
@@ -128,7 +131,7 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-white/5 pb-2 text-sm">
+      <div className="flex gap-2 border-b border-[#222831] pb-2 text-sm">
         {[
           { id: 'general', label: 'Basic Info', icon: User },
           { id: 'academic', label: 'Academic & University', icon: GraduationCap },
@@ -143,8 +146,8 @@ export default function ProfilePage() {
               className={cn(
                 'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors text-xs',
                 activeTab === tab.id
-                  ? 'bg-violet-600 text-white shadow-lg shadow-violet-600/20'
-                  : 'text-slate-400 hover:text-white hover:bg-white/5'
+                  ? 'bg-[#1b2028] text-white border border-[#3a4351]'
+                  : 'text-slate-400 hover:text-white hover:bg-[#1b2028]'
               )}
             >
               <Icon size={14} />
@@ -155,11 +158,11 @@ export default function ProfilePage() {
       </div>
 
       {/* Tab Panels */}
-      <div className="glass-card p-6 rounded-2xl border border-white/5">
+      <div className="panel p-6">
         {/* Tab 1: General Info */}
         {activeTab === 'general' && (
           <form onSubmit={handleSave} className="space-y-6">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-white/5">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-[#222831]">
               <User size={16} className="text-violet-400" />
               Personal Information
             </h3>
@@ -171,7 +174,7 @@ export default function ProfilePage() {
                   type="text"
                   value={profile.name}
                   onChange={e => handleChange('name', e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -181,7 +184,7 @@ export default function ProfilePage() {
                   type="email"
                   value={profile.email}
                   onChange={e => handleChange('email', e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -192,7 +195,7 @@ export default function ProfilePage() {
                   value={profile.phone || ''}
                   onChange={e => handleChange('phone', e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -203,30 +206,39 @@ export default function ProfilePage() {
                   value={profile.bio || ''}
                   onChange={e => handleChange('bio', e.target.value)}
                   placeholder="Passionate Full-Stack Developer & Problem Solver"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
             </div>
 
-            <div className="pt-4 border-t border-white/5">
-              <label className="text-xs font-medium text-slate-300 block mb-1.5">Preferred Job Roles (comma separated)</label>
-              <input
-                type="text"
-                value={profile.preferredRoles?.join(', ') || ''}
-                onChange={e => handleChange('preferredRoles', e.target.value.split(',').map(s => s.trim()))}
-                placeholder="Software Engineer, Backend Developer, Full Stack Engineer"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
-              />
+            <div className="pt-4 border-t border-[#222831]">
+              <span className="text-xs font-medium text-slate-300 block mb-1.5">Target roles</span>
+              <div className="flex flex-wrap gap-2">
+                {ROLE_PROFILES.map(r => {
+                  const on = profile.preferredRoles.includes(r.title);
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => handleChange('preferredRoles', on ? profile.preferredRoles.filter(x => x !== r.title) : [...profile.preferredRoles, r.title])}
+                      className={cn('px-3 py-1.5 rounded-md text-sm border', on ? 'border-[#2f6fed] bg-[#2f6fed]/15 text-white' : 'border-[#2d3440] text-slate-400 hover:text-white')}
+                    >
+                      {r.title}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div>
               <label className="text-xs font-medium text-slate-300 block mb-1.5">Target Locations (comma separated)</label>
               <input
                 type="text"
-                value={profile.preferredLocations?.join(', ') || ''}
-                onChange={e => handleChange('preferredLocations', e.target.value.split(',').map(s => s.trim()))}
+                value={profile.preferredLocations.join(',')}
+                onChange={e => handleChange('preferredLocations', e.target.value.split(','))}
                 placeholder="Bengaluru, Hyderabad, Pune, Remote"
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="input"
               />
             </div>
           </form>
@@ -235,7 +247,7 @@ export default function ProfilePage() {
         {/* Tab 2: Academic */}
         {activeTab === 'academic' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-white/5">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-[#222831]">
               <GraduationCap size={16} className="text-cyan-400" />
               University & Academic Records
             </h3>
@@ -247,7 +259,7 @@ export default function ProfilePage() {
                   type="text"
                   value={profile.university}
                   onChange={e => handleChange('university', e.target.value)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -258,7 +270,7 @@ export default function ProfilePage() {
                   value={profile.degree}
                   onChange={e => handleChange('degree', e.target.value)}
                   placeholder="B.Tech, B.E., M.Tech"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -269,7 +281,7 @@ export default function ProfilePage() {
                   value={profile.branch}
                   onChange={e => handleChange('branch', e.target.value)}
                   placeholder="Computer Science and Engineering"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -279,7 +291,7 @@ export default function ProfilePage() {
                   type="number"
                   value={profile.graduationYear}
                   onChange={e => handleChange('graduationYear', parseInt(e.target.value) || 2026)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -292,7 +304,7 @@ export default function ProfilePage() {
                   max="10"
                   value={profile.cgpa}
                   onChange={e => handleChange('cgpa', parseFloat(e.target.value) || 0)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">Companies often filter cutoffs at 7.0, 7.5, or 8.0</p>
               </div>
@@ -303,7 +315,7 @@ export default function ProfilePage() {
         {/* Tab 3: Metrics & Credentials */}
         {activeTab === 'metrics' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-white/5">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-[#222831]">
               <Terminal size={16} className="text-emerald-400" />
               DSA & Placement Track Record
             </h3>
@@ -315,7 +327,7 @@ export default function ProfilePage() {
                   type="number"
                   value={profile.dsaSolved}
                   onChange={e => handleChange('dsaSolved', parseInt(e.target.value) || 0)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">LeetCode, GFG, Codeforces</p>
               </div>
@@ -326,7 +338,7 @@ export default function ProfilePage() {
                   type="number"
                   value={profile.projects}
                   onChange={e => handleChange('projects', parseInt(e.target.value) || 0)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">Full stack & end-to-end applications</p>
               </div>
@@ -337,7 +349,7 @@ export default function ProfilePage() {
                   type="number"
                   value={profile.internships}
                   onChange={e => handleChange('internships', parseInt(e.target.value) || 0)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">Prior corporate/startup experience</p>
               </div>
@@ -348,7 +360,7 @@ export default function ProfilePage() {
                   type="number"
                   value={profile.hackathons}
                   onChange={e => handleChange('hackathons', parseInt(e.target.value) || 0)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -358,7 +370,7 @@ export default function ProfilePage() {
                   type="number"
                   value={profile.certifications}
                   onChange={e => handleChange('certifications', parseInt(e.target.value) || 0)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">AWS, GCP, Coursera certificates</p>
               </div>
@@ -371,7 +383,7 @@ export default function ProfilePage() {
                   max="10"
                   value={profile.communicationRating}
                   onChange={e => handleChange('communicationRating', parseInt(e.target.value) || 1)}
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
                 <p className="text-[11px] text-slate-500 mt-1">Self / mock interview assessment</p>
               </div>
@@ -382,7 +394,7 @@ export default function ProfilePage() {
         {/* Tab 4: Portfolio & Links */}
         {activeTab === 'portfolio' && (
           <div className="space-y-6">
-            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-white/5">
+            <h3 className="text-sm font-semibold text-white flex items-center gap-2 pb-3 border-b border-[#222831]">
               <Globe size={16} className="text-amber-400" />
               Online Presence & Profiles
             </h3>
@@ -397,7 +409,7 @@ export default function ProfilePage() {
                   value={profile.github || ''}
                   onChange={e => handleChange('github', e.target.value)}
                   placeholder="https://github.com/username"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -410,7 +422,7 @@ export default function ProfilePage() {
                   value={profile.linkedin || ''}
                   onChange={e => handleChange('linkedin', e.target.value)}
                   placeholder="https://linkedin.com/in/username"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
 
@@ -423,14 +435,14 @@ export default function ProfilePage() {
                   value={profile.portfolio || ''}
                   onChange={e => handleChange('portfolio', e.target.value)}
                   placeholder="https://myportfolio.dev"
-                  className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                  className="input"
                 />
               </div>
             </div>
           </div>
         )}
 
-        <div className="flex justify-end pt-6 mt-6 border-t border-white/5">
+        <div className="flex justify-end pt-6 mt-6 border-t border-[#222831]">
           <button
             onClick={() => handleSave()}
             className="btn btn-primary text-xs flex items-center gap-2 px-6 py-2.5"

@@ -2,12 +2,11 @@
 
 import React, { useState, useMemo } from 'react';
 import { useApp } from '@/lib/context';
-import { SectionHeader, Modal, StatusBadge } from '@/components/ui';
-import { cn, generateId } from '@/lib/utils';
+import { SectionHeader, Modal } from '@/components/ui';
+import { cn, todayISO } from '@/lib/utils';
 import {
   Calendar as CalendarIcon, Clock, Plus, CheckCircle2, Circle, Trash2,
-  ChevronLeft, ChevronRight, Briefcase, AlertCircle, FileText, Download,
-  Filter, Bell, Sparkles
+  ChevronLeft, ChevronRight, Briefcase, Download, Bell
 } from 'lucide-react';
 import type { CalendarEvent } from '@/lib/types';
 
@@ -25,7 +24,7 @@ const EVENT_TYPE_CONFIG: Record<string, { label: string; color: string; bg: stri
 export default function CalendarPage() {
   const { state, addCalendarEvent, updateCalendarEvent, deleteCalendarEvent } = useApp();
   const [currentDate, setCurrentDate] = useState(new Date());
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState<string>(todayISO());
   const [filterType, setFilterType] = useState<EventType>('all');
   const [addModalOpen, setAddModalOpen] = useState(false);
 
@@ -93,7 +92,7 @@ export default function CalendarPage() {
   const goToToday = () => {
     const today = new Date();
     setCurrentDate(today);
-    setSelectedDate(today.toISOString().split('T')[0]);
+    setSelectedDate(todayISO());
   };
 
   const monthName = currentDate.toLocaleString('default', { month: 'long' });
@@ -119,34 +118,34 @@ export default function CalendarPage() {
   };
 
   const exportIcal = () => {
-    const icsContent = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//PlacementOS//Student Placement Calendar//EN',
-      'CALSCALE:GREGORIAN',
-    ];
+    const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Offerline//Placement Calendar//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Offerline'];
 
     allEvents.forEach(evt => {
-      const cleanDate = evt.date.replace(/-/g, '');
-      icsContent.push('BEGIN:VEVENT');
-      icsContent.push(`UID:${evt.id}@placementos.app`);
-      icsContent.push(`DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').split('.')[0]}Z`);
-      icsContent.push(`DTSTART;VALUE=DATE:${cleanDate}`);
-      icsContent.push(`SUMMARY:${evt.title}`);
-      if (evt.description) icsContent.push(`DESCRIPTION:${evt.description}`);
-      icsContent.push('END:VEVENT');
+      const d = evt.date.slice(0, 10).replace(/-/g, '');
+      lines.push('BEGIN:VEVENT', `UID:${evt.id}@offerline`, `DTSTAMP:${stamp}`);
+      if (evt.time && /^\d{2}:\d{2}$/.test(evt.time)) {
+        const [h, m] = evt.time.split(':').map(Number);
+        const endH = String(Math.min(23, h + 1)).padStart(2, '0');
+        lines.push(`DTSTART:${d}T${evt.time.replace(':', '')}00`, `DTEND:${d}T${endH}${String(m).padStart(2, '0')}00`);
+      } else {
+        lines.push(`DTSTART;VALUE=DATE:${d}`);
+      }
+      lines.push(`SUMMARY:${esc(evt.title)}`);
+      if (evt.description) lines.push(`DESCRIPTION:${esc(evt.description)}`);
+      if (evt.type === 'interview' || evt.type === 'oa') lines.push('BEGIN:VALARM', 'TRIGGER:-PT1H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(evt.title)}`, 'END:VALARM');
+      lines.push('END:VEVENT');
     });
+    lines.push('END:VCALENDAR');
 
-    icsContent.push('END:VCALENDAR');
-
-    const blob = new Blob([icsContent.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', 'placement-schedule.ics');
-    document.body.appendChild(link);
+    link.download = 'offerline-calendar.ics';
     link.click();
-    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   // Metrics
@@ -157,13 +156,13 @@ export default function CalendarPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       <SectionHeader
-        title="Placement Schedule & Deadlines"
-        subtitle="Track upcoming interviews, online assessments (OA), deadline cut-offs, and prep tasks."
+        title="Calendar"
+        subtitle="Interviews, assessments, deadlines and prep tasks. Export to Google or Apple Calendar."
         action={
           <div className="flex items-center gap-3">
             <button
               onClick={exportIcal}
-              className="btn btn-secondary text-xs flex items-center gap-2"
+              className="btn-secondary text-xs flex items-center gap-2"
               title="Download iCal file for Google Calendar / Apple Calendar"
             >
               <Download size={14} />
@@ -174,7 +173,7 @@ export default function CalendarPage() {
                 setDate(selectedDate);
                 setAddModalOpen(true);
               }}
-              className="btn btn-primary text-xs flex items-center gap-2"
+              className="btn-primary text-xs flex items-center gap-2"
             >
               <Plus size={14} />
               Add Event
@@ -185,7 +184,7 @@ export default function CalendarPage() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="glass-card p-4 rounded-xl border border-purple-500/20 bg-purple-500/5">
+        <div className="panel p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-purple-400 uppercase tracking-wider">Interviews</span>
             <span className="p-2 rounded-lg bg-purple-500/10 text-purple-400">
@@ -193,10 +192,10 @@ export default function CalendarPage() {
             </span>
           </div>
           <div className="text-2xl font-bold text-white mt-2">{interviewsCount}</div>
-          <div className="text-xs text-slate-400 mt-1">Scheduled rounds & technical meets</div>
+          <div className="text-xs text-slate-400 mt-1">Interview rounds on your calendar</div>
         </div>
 
-        <div className="glass-card p-4 rounded-xl border border-cyan-500/20 bg-cyan-500/5">
+        <div className="panel p-4">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-cyan-400 uppercase tracking-wider">Assessments (OA)</span>
             <span className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400">
@@ -207,9 +206,9 @@ export default function CalendarPage() {
           <div className="text-xs text-slate-400 mt-1">Online tests & coding challenges</div>
         </div>
 
-        <div className="glass-card p-4 rounded-xl border border-amber-500/20 bg-amber-500/5">
+        <div className="panel p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Active Reminders</span>
+            <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Open items</span>
             <span className="p-2 rounded-lg bg-amber-500/10 text-amber-400">
               <Bell size={16} />
             </span>
@@ -220,7 +219,7 @@ export default function CalendarPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 glass-card rounded-xl border border-white/5">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 panel">
         <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
           {(['all', 'interview', 'oa', 'deadline', 'task', 'follow-up'] as EventType[]).map(t => (
             <button
@@ -270,7 +269,7 @@ export default function CalendarPage() {
       {/* Calendar Grid + Side Schedule View */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Month Grid */}
-        <div className="lg:col-span-2 glass-card p-5 rounded-2xl border border-white/5 space-y-4">
+        <div className="lg:col-span-2 panel p-5 space-y-4">
           <div className="grid grid-cols-7 gap-1 text-center text-xs font-medium text-slate-500 py-1">
             <span>Sun</span>
             <span>Mon</span>
@@ -293,18 +292,18 @@ export default function CalendarPage() {
               const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
               const dayEvents = filteredEvents.filter(e => e.date === dateStr);
               const isSelected = selectedDate === dateStr;
-              const isToday = new Date().toISOString().split('T')[0] === dateStr;
+              const isToday = todayISO() === dateStr;
 
               return (
                 <div
                   key={dateStr}
                   onClick={() => setSelectedDate(dateStr)}
                   className={cn(
-                    'min-h-[85px] p-2 rounded-xl border transition-all cursor-pointer flex flex-col justify-between text-left group',
+                    'min-h-[85px] p-2 rounded-lg border transition-all cursor-pointer flex flex-col justify-between text-left group',
                     isSelected
-                      ? 'border-violet-500 bg-violet-500/10 shadow-lg shadow-violet-500/10'
+                      ? 'border-[#2f6fed] bg-[#2f6fed]/10'
                       : 'border-white/5 bg-white/[0.02] hover:border-white/20 hover:bg-white/[0.04]',
-                    isToday && !isSelected && 'border-cyan-500/50 bg-cyan-500/5'
+                    isToday && !isSelected && 'border-[#3a4351]'
                   )}
                 >
                   <div className="flex items-center justify-between">
@@ -312,7 +311,7 @@ export default function CalendarPage() {
                       className={cn(
                         'text-xs font-semibold rounded-full w-6 h-6 flex items-center justify-center',
                         isToday
-                          ? 'bg-cyan-500 text-black font-bold'
+                          ? 'bg-[#2f6fed] text-white font-bold'
                           : isSelected
                           ? 'bg-violet-600 text-white'
                           : 'text-slate-300'
@@ -358,7 +357,7 @@ export default function CalendarPage() {
         </div>
 
         {/* Selected Day Agenda */}
-        <div className="glass-card p-5 rounded-2xl border border-white/5 flex flex-col h-full">
+        <div className="panel p-5 flex flex-col h-full">
           <div className="flex items-center justify-between pb-3 border-b border-white/5">
             <div>
               <h3 className="text-sm font-semibold text-white">
@@ -483,7 +482,7 @@ export default function CalendarPage() {
               placeholder="e.g. Amazon Round 2 Technical Interview"
               value={title}
               onChange={e => setTitle(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+              className="w-full input"
             />
           </div>
 
@@ -495,7 +494,7 @@ export default function CalendarPage() {
                 required
                 value={date}
                 onChange={e => setDate(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="w-full input"
               />
             </div>
             <div>
@@ -504,7 +503,7 @@ export default function CalendarPage() {
                 type="time"
                 value={time}
                 onChange={e => setTime(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="w-full input"
               />
             </div>
           </div>
@@ -515,7 +514,7 @@ export default function CalendarPage() {
               <select
                 value={type}
                 onChange={e => setType(e.target.value as CalendarEvent['type'])}
-                className="w-full bg-[#111128] border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="w-full input"
               >
                 <option value="interview">Interview</option>
                 <option value="oa">Online Assessment</option>
@@ -532,7 +531,7 @@ export default function CalendarPage() {
                 placeholder="e.g. Google, Microsoft"
                 value={company}
                 onChange={e => setCompany(e.target.value)}
-                className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+                className="w-full input"
               />
             </div>
           </div>
@@ -544,7 +543,7 @@ export default function CalendarPage() {
               placeholder="e.g. Topics: Binary Trees, System Design. Interviewer: Senior SDE 2"
               value={description}
               onChange={e => setDescription(e.target.value)}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-violet-500"
+              className="w-full input"
             />
           </div>
 
@@ -558,7 +557,7 @@ export default function CalendarPage() {
             </button>
             <button
               type="submit"
-              className="btn btn-primary text-xs px-5 py-2"
+              className="btn-primary text-xs px-5 py-2"
             >
               Save Event
             </button>

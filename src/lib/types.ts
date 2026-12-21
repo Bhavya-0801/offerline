@@ -1,4 +1,4 @@
-// PlacementOS Core Types
+// Offerline core types
 
 export type JobType = 'internship' | 'full-time' | 'contract' | 'part-time';
 
@@ -154,6 +154,14 @@ export interface InterviewQuestion {
   starAnalysis?: StarAnalysis;
   feedback: string[];
   keywords: string[];
+  aiReview?: {
+    score: number;
+    summary: string;
+    whatWorked: string[];
+    improve: string[];
+    modelAnswer: string;
+    followUpQuestion: string;
+  };
 }
 
 export interface StarAnalysis {
@@ -221,6 +229,15 @@ export interface RoleProfile {
   internshipBonus: boolean;
   systemDesignRequired: boolean;
   avgPackage: string;
+  payBenchmarks: PayBenchmark[];
+}
+
+export interface PayBenchmark {
+  label: string; // e.g. "AmbitionBox, Associate Software Engineer, 0–1 yr"
+  value: string; // e.g. "₹5.2–5.7 LPA"
+  source: string;
+  url: string;
+  asOf: string; // e.g. "Dec 2026"
 }
 
 export interface PlacementSimulation {
@@ -279,7 +296,40 @@ export interface AppState {
   resumeAnalyses: ResumeAnalysis[];
   calendarEvents: CalendarEvent[];
   notifications: Notification[];
-  theme: 'dark' | 'light';
-  demoMode: boolean;
   ghostedThreshold: number; // days
+  onboarded: boolean;
+  practiceProgress: Record<string, PracticeStatus>; // question id -> status
+  savedJobIds: string[];
+  schemaVersion: number;
+}
+
+export type PracticeStatus = 'todo' | 'attempted' | 'solved' | 'revisit';
+
+export interface PracticeQuestion {
+  id: string;
+  title: string;
+  track: 'dsa' | 'cs-core' | 'behavioral' | 'hr' | 'system-design';
+  topic: string;
+  difficulty: DifficultyLevel;
+  url?: string; // canonical problem link
+  hint?: string;
+}
+
+export interface JobListing {
+  id: string;
+  title: string;
+  company: string;
+  companyLogo?: string;
+  location: string;
+  remote: boolean;
+  employmentType: string;
+  seniority?: string;
+  salary?: string;
+  tags: string[];
+  excerpt: string;
+  description?: string;
+  url: string; // apply / canonical link, unchanged from the source
+  sourceUrl: string; // listing page on the source board
+  source: 'Himalayas' | 'Jobicy' | 'Adzuna';
+  postedAt: string; // ISO
 }

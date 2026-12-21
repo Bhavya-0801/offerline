@@ -50,9 +50,9 @@ export function getStatusLabel(status: string): string {
     'oa-cleared': 'OA Cleared',
     interview: 'Interview',
     hr: 'HR Round',
-    offer: 'Offer 🎉',
+    offer: 'Offer',
     rejected: 'Rejected',
-    ghosted: 'Ghosted 👻',
+    ghosted: 'No response',
   };
   return labels[status] || status;
 }
@@ -85,17 +85,32 @@ export function generateId(): string {
 }
 
 export function getInitials(name: string): string {
-  return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  return name.trim().split(/\s+/).filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 2) || '?';
 }
 
 export function scoreColor(score: number): string {
-  if (score >= 80) return 'text-green-400';
-  if (score >= 60) return 'text-yellow-400';
+  if (score >= 75) return 'text-green-400';
+  if (score >= 50) return 'text-yellow-400';
   return 'text-red-400';
 }
 
-export function scoreGradient(score: number): string {
-  if (score >= 80) return 'from-green-500 to-emerald-400';
-  if (score >= 60) return 'from-yellow-500 to-amber-400';
-  return 'from-red-500 to-rose-400';
+export function scoreBg(score: number): string {
+  if (score >= 75) return 'bg-green-500';
+  if (score >= 50) return 'bg-yellow-500';
+  return 'bg-red-500';
+}
+
+const COMPANY_PALETTE = ['#2f6fed', '#22a594', '#d99a1e', '#e5484d', '#6b7a90', '#3fa34d', '#d0632f', '#4b8fb5'];
+
+/** Stable colour for a company name (used for its initials avatar). */
+export function companyColor(name: string): string {
+  let h = 0;
+  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
+  return COMPANY_PALETTE[h % COMPANY_PALETTE.length];
+}
+
+export function todayISO(): string {
+  const d = new Date();
+  const off = d.getTimezoneOffset();
+  return new Date(d.getTime() - off * 60000).toISOString().slice(0, 10);
 }

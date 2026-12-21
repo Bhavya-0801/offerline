@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState, useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Plus, X, Code, Layout, Server, Database, Cloud, Cog, Brain, BarChart3, MessageSquare, Book, Shapes } from 'lucide-react';
 import { useApp } from '@/lib/context';
-import { SectionHeader, Modal } from '@/components/ui';
-import { cn, generateId } from '@/lib/utils';
-import { Plus, Zap, Code, Layout, Server, Database, Cloud, Cog, Brain, BarChart3, MessageSquare, Book } from 'lucide-react';
+import { SectionHeader, Modal, EmptyState } from '@/components/ui';
+import { cn } from '@/lib/utils';
+import { generateId } from '@/lib/storage';
+import { ROLE_PROFILES } from '@/lib/roles';
+import { hasSkill } from '@/lib/skills';
 import type { UserSkill, SkillCategory, SkillLevel } from '@/lib/types';
 
 const CATEGORIES: { id: SkillCategory; label: string; icon: React.ReactNode }[] = [
@@ -14,257 +17,221 @@ const CATEGORIES: { id: SkillCategory; label: string; icon: React.ReactNode }[] 
   { id: 'database', label: 'Databases', icon: <Database size={14} /> },
   { id: 'cloud', label: 'Cloud', icon: <Cloud size={14} /> },
   { id: 'devops', label: 'DevOps', icon: <Cog size={14} /> },
-  { id: 'ai-ml', label: 'AI/ML', icon: <Brain size={14} /> },
+  { id: 'ai-ml', label: 'AI / ML', icon: <Brain size={14} /> },
   { id: 'data', label: 'Data', icon: <BarChart3 size={14} /> },
   { id: 'core-cs', label: 'Core CS', icon: <Book size={14} /> },
   { id: 'communication', label: 'Communication', icon: <MessageSquare size={14} /> },
+  { id: 'other', label: 'Other', icon: <Shapes size={14} /> },
 ];
 
-const LEVEL_CONFIG: Record<SkillLevel, { label: string; color: string; width: string }> = {
-  beginner: { label: 'Beginner', color: 'bg-slate-400', width: '25%' },
-  intermediate: { label: 'Intermediate', color: 'bg-amber-400', width: '55%' },
-  advanced: { label: 'Advanced', color: 'bg-green-400', width: '80%' },
-  expert: { label: 'Expert', color: 'bg-violet-400', width: '100%' },
+const LEVELS: SkillLevel[] = ['beginner', 'intermediate', 'advanced', 'expert'];
+const LEVEL_STYLE: Record<SkillLevel, { bar: string; text: string; width: string }> = {
+  beginner: { bar: 'bg-slate-400', text: 'text-slate-300', width: '25%' },
+  intermediate: { bar: 'bg-amber-400', text: 'text-amber-300', width: '55%' },
+  advanced: { bar: 'bg-green-400', text: 'text-green-300', width: '80%' },
+  expert: { bar: 'bg-[#3b7bf5]', text: 'text-[#8fb4fb]', width: '100%' },
 };
 
-function SkillCard({ skill, onUpdate }: { skill: UserSkill; onUpdate: (skill: UserSkill) => void }) {
-  const lc = LEVEL_CONFIG[skill.level];
-  return (
-    <div className="p-3 bg-white/3 border border-white/5 rounded-xl hover:bg-white/5 transition-colors">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-sm font-medium text-white">{skill.name}</span>
-        <select
-          value={skill.level}
-          onChange={e => onUpdate({ ...skill, level: e.target.value as SkillLevel })}
-          className="text-xs bg-transparent border-none outline-none cursor-pointer"
-          style={{ color: lc.color.replace('bg-', '').includes('slate') ? '#94a3b8' : lc.color.replace('bg-', '').includes('amber') ? '#fbbf24' : lc.color.replace('bg-', '').includes('green') ? '#4ade80' : '#a78bfa' }}
-        >
-          <option value="beginner">Beginner</option>
-          <option value="intermediate">Intermediate</option>
-          <option value="advanced">Advanced</option>
-          <option value="expert">Expert</option>
-        </select>
-      </div>
-      <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-        <div className={cn('h-full rounded-full', lc.color)} style={{ width: lc.width, transition: 'width 0.5s ease' }} />
-      </div>
-    </div>
-  );
+function guessCategory(name: string): SkillCategory {
+  const n = name.toLowerCase();
+  if (/react|html|css|next|vue|angular|frontend|tailwind/.test(n)) return 'frontend';
+  if (/node|express|django|flask|spring|api|backend|fastapi/.test(n)) return 'backend';
+  if (/sql|mongo|redis|postgres|database/.test(n)) return 'database';
+  if (/aws|gcp|azure|cloud/.test(n)) return 'cloud';
+  if (/docker|kubernetes|ci\/cd|linux|git|terraform|devops/.test(n)) return 'devops';
+  if (/learning|pytorch|tensorflow|ml|ai|nlp|vision|transformer/.test(n)) return 'ai-ml';
+  if (/excel|power bi|tableau|statistic|pandas|data/.test(n)) return 'data';
+  if (/structure|algorithm|oop|system design|operating|network/.test(n)) return 'core-cs';
+  if (/communication|speaking|presentation/.test(n)) return 'communication';
+  if (/python|java|c\+\+|javascript|typescript|go|rust|kotlin|swift|c#/.test(n)) return 'programming';
+  return 'other';
 }
 
-function AddSkillModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+function AddSkillModal({ open, onClose, preset }: { open: boolean; onClose: () => void; preset?: string }) {
   const { updateProfile, state } = useApp();
-  const [name, setName] = useState('');
-  const [category, setCategory] = useState<SkillCategory>('programming');
+  const [name, setName] = useState(preset || '');
+  const [category, setCategory] = useState<SkillCategory>(preset ? guessCategory(preset) : 'programming');
   const [level, setLevel] = useState<SkillLevel>('beginner');
+  const [error, setError] = useState('');
 
-  const handleAdd = () => {
-    if (!name.trim()) return;
-    updateProfile({
-      skills: [...state.profile.skills, { id: generateId(), name, category, level }]
-    });
-    setName('');
+  const add = () => {
+    const n = name.trim();
+    if (!n) return;
+    if (state.profile.skills.some(s => s.name.toLowerCase() === n.toLowerCase())) {
+      setError('You already have this skill.');
+      return;
+    }
+    updateProfile({ skills: [...state.profile.skills, { id: generateId(), name: n, category, level }] });
     onClose();
   };
 
   return (
-    <Modal open={open} onClose={onClose} title="Add Skill" size="sm">
+    <Modal open={open} onClose={onClose} title="Add skill" size="sm">
       <div className="space-y-4">
         <div>
-          <label className="input-label">Skill Name</label>
-          <input className="input" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Kubernetes" autoFocus />
+          <label className="input-label" htmlFor="sk-name">Skill</label>
+          <input id="sk-name" className="input" value={name} onChange={e => { setName(e.target.value); setCategory(guessCategory(e.target.value)); setError(''); }} placeholder="e.g. Kubernetes" autoFocus
+            onKeyDown={e => { if (e.key === 'Enter') add(); }} />
+          {error && <p className="text-xs text-red-400 mt-1">{error}</p>}
         </div>
         <div>
-          <label className="input-label">Category</label>
-          <select className="input" value={category} onChange={e => setCategory(e.target.value as SkillCategory)}>
+          <label className="input-label" htmlFor="sk-cat">Category</label>
+          <select id="sk-cat" className="input" value={category} onChange={e => setCategory(e.target.value as SkillCategory)}>
             {CATEGORIES.map(c => <option key={c.id} value={c.id}>{c.label}</option>)}
           </select>
         </div>
         <div>
-          <label className="input-label">Level</label>
-          <div className="flex gap-2">
-            {(['beginner', 'intermediate', 'advanced', 'expert'] as SkillLevel[]).map(l => (
-              <button
-                key={l}
-                onClick={() => setLevel(l)}
-                className={cn('flex-1 py-2 rounded-lg text-xs font-medium border capitalize transition-all', {
-                  'border-violet-500 bg-violet-500/20 text-violet-300': level === l,
-                  'border-white/10 bg-white/3 text-slate-400': level !== l,
-                })}
-              >
+          <span className="input-label">Level</span>
+          <div className="grid grid-cols-4 gap-2">
+            {LEVELS.map(l => (
+              <button key={l} type="button" onClick={() => setLevel(l)}
+                className={cn('py-2 rounded-lg text-xs border capitalize', level === l ? 'border-[#2f6fed] bg-[#2f6fed]/15 text-white' : 'border-[#2d3440] text-slate-400')}>
                 {l}
               </button>
             ))}
           </div>
+          <p className="text-xs text-slate-500 mt-2">Beginner: followed a course. Intermediate: used it in a project. Advanced: could explain trade-offs in an interview.</p>
         </div>
-        <button onClick={handleAdd} className="btn-primary w-full justify-center">Add Skill</button>
+        <button onClick={add} className="btn-primary w-full" disabled={!name.trim()}>Add skill</button>
       </div>
     </Modal>
   );
 }
 
-// Radar chart component
-function SkillRadar({ skills }: { skills: UserSkill[] }) {
-  const categoryScores = useMemo(() => {
-    const SCORE_MAP: Record<SkillLevel, number> = { beginner: 25, intermediate: 55, advanced: 80, expert: 100 };
-    const catMap: Record<string, number[]> = {};
-    skills.forEach(s => {
-      if (!catMap[s.category]) catMap[s.category] = [];
-      catMap[s.category].push(SCORE_MAP[s.level]);
-    });
-    return CATEGORIES.map(c => ({
-      category: c.label,
-      score: catMap[c.id]?.length
-        ? Math.round(catMap[c.id].reduce((a, b) => a + b, 0) / catMap[c.id].length)
-        : 0,
-      count: catMap[c.id]?.length || 0,
-    }));
-  }, [skills]);
-
-  return (
-    <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-      {categoryScores.filter(c => c.count > 0).map(c => (
-        <div key={c.category} className="text-center p-3 bg-white/3 border border-white/5 rounded-xl">
-          <div className="text-lg font-bold text-white mb-1">{c.score}%</div>
-          <div className="h-1.5 bg-white/5 rounded-full overflow-hidden mb-1">
-            <div className="h-full rounded-full bg-gradient-to-r from-violet-500 to-cyan-500"
-              style={{ width: `${c.score}%`, transition: 'width 1s ease' }} />
-          </div>
-          <p className="text-xs text-slate-400">{c.category}</p>
-          <p className="text-[10px] text-slate-500">{c.count} skills</p>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function SkillsPage() {
   const { state, updateProfile } = useApp();
-  const [showAdd, setShowAdd] = useState(false);
-  const [activeCategory, setActiveCategory] = useState<SkillCategory | 'all'>('all');
+  const [modal, setModal] = useState<{ open: boolean; preset?: string }>({ open: false });
+  const [filter, setFilter] = useState<SkillCategory | 'all'>('all');
+  const skills = state.profile.skills;
 
-  const filtered = useMemo(() =>
-    activeCategory === 'all'
-      ? state.profile.skills
-      : state.profile.skills.filter(s => s.category === activeCategory),
-    [state.profile.skills, activeCategory]
-  );
+  const targetRoles = ROLE_PROFILES.filter(r => state.profile.preferredRoles.includes(r.title));
+  const roles = targetRoles.length ? targetRoles : ROLE_PROFILES.slice(0, 1);
 
-  const handleUpdateSkill = (updated: UserSkill) => {
-    updateProfile({
-      skills: state.profile.skills.map(s => s.id === updated.id ? updated : s)
+  const gaps = useMemo(() => {
+    const out = new Map<string, { required: boolean; roles: string[] }>();
+    roles.forEach(r => {
+      r.requiredSkills.forEach(s => {
+        if (hasSkill(skills, s.skill)) return;
+        const e = out.get(s.skill) || { required: false, roles: [] };
+        e.required = e.required || s.required;
+        e.roles.push(r.title);
+        out.set(s.skill, e);
+      });
+      r.niceToHave.forEach(s => {
+        if (hasSkill(skills, s) || out.has(s)) return;
+        out.set(s, { required: false, roles: [r.title] });
+      });
     });
-  };
+    return [...out.entries()].sort((a, b) => Number(b[1].required) - Number(a[1].required)).slice(0, 14);
+  }, [roles, skills]);
 
-  const grouped = useMemo(() => {
-    const g: Record<string, UserSkill[]> = {};
-    filtered.forEach(s => {
-      const catLabel = CATEGORIES.find(c => c.id === s.category)?.label || s.category;
-      if (!g[catLabel]) g[catLabel] = [];
-      g[catLabel].push(s);
-    });
-    return g;
-  }, [filtered]);
+  const filtered = filter === 'all' ? skills : skills.filter(s => s.category === filter);
+  const grouped = CATEGORIES.map(c => ({ ...c, items: filtered.filter(s => s.category === c.id) })).filter(g => g.items.length);
+
+  const setSkill = (u: UserSkill) => updateProfile({ skills: skills.map(s => (s.id === u.id ? u : s)) });
+  const removeSkill = (id: string) => updateProfile({ skills: skills.filter(s => s.id !== id) });
+
+  const dsaTarget = Math.max(...roles.map(r => r.dsaRequired));
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="space-y-6">
       <SectionHeader
         title="Skills"
-        subtitle={`${state.profile.skills.length} skills tracked across ${CATEGORIES.length} categories`}
-        action={
-          <button onClick={() => setShowAdd(true)} className="btn-primary">
-            <Plus size={16} /> Add Skill
-          </button>
-        }
+        subtitle="Keep this honest: it drives your readiness scores and job matching."
+        action={<button onClick={() => setModal({ open: true })} className="btn-primary"><Plus size={15} /> Add skill</button>}
       />
 
-      {/* Overview */}
-      <div className="glass-card p-5">
-        <h2 className="text-sm font-semibold text-white mb-4">Skill Overview</h2>
-        <SkillRadar skills={state.profile.skills} />
-      </div>
-
-      {/* Level summary */}
-      <div className="grid grid-cols-4 gap-3">
-        {(['beginner', 'intermediate', 'advanced', 'expert'] as SkillLevel[]).map(level => {
-          const count = state.profile.skills.filter(s => s.level === level).length;
-          const lc = LEVEL_CONFIG[level];
-          return (
-            <div key={level} className="glass-card p-4 text-center">
-              <div className={cn('text-2xl font-bold', {
-                'text-slate-400': level === 'beginner',
-                'text-amber-400': level === 'intermediate',
-                'text-green-400': level === 'advanced',
-                'text-violet-400': level === 'expert',
-              })}>{count}</div>
-              <p className="text-xs text-slate-400 mt-1 capitalize">{level}</p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Category filter */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
-        <button
-          onClick={() => setActiveCategory('all')}
-          className={cn('flex-shrink-0 px-3 py-1.5 rounded-lg text-sm font-medium border transition-all',
-            activeCategory === 'all' ? 'bg-violet-600 text-white border-violet-500' : 'bg-white/3 text-slate-400 border-white/5'
-          )}
-        >
-          All ({state.profile.skills.length})
-        </button>
-        {CATEGORIES.map(c => {
-          const count = state.profile.skills.filter(s => s.category === c.id).length;
-          if (count === 0) return null;
-          return (
-            <button
-              key={c.id}
-              onClick={() => setActiveCategory(c.id)}
-              className={cn('flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium border transition-all',
-                activeCategory === c.id ? 'bg-violet-600 text-white border-violet-500' : 'bg-white/3 text-slate-400 border-white/5'
-              )}
-            >
-              {c.icon}{c.label} ({count})
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Skills grid */}
-      {Object.entries(grouped).map(([cat, skills]) => (
-        <div key={cat}>
-          <h3 className="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-3">{cat}</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
-            {skills.map(skill => (
-              <SkillCard key={skill.id} skill={skill} onUpdate={handleUpdateSkill} />
+      <div className="grid lg:grid-cols-3 gap-6">
+        <div className="lg:col-span-2 space-y-5">
+          <div className="grid grid-cols-4 gap-3">
+            {LEVELS.map(level => (
+              <div key={level} className="panel p-4">
+                <p className={cn('text-2xl font-semibold tabular-nums', LEVEL_STYLE[level].text)}>{skills.filter(s => s.level === level).length}</p>
+                <p className="text-xs text-slate-500 capitalize">{level}</p>
+              </div>
             ))}
           </div>
-        </div>
-      ))}
 
-      {/* DSA Progress */}
-      <div className="glass-card p-5">
-        <h2 className="text-sm font-semibold text-white mb-4">DSA Progress</h2>
-        <div className="grid grid-cols-3 gap-4">
-          <div className="text-center">
-            <div className="text-3xl font-bold text-violet-400">{state.profile.dsaSolved}</div>
-            <p className="text-xs text-slate-400">Solved</p>
-          </div>
-          <div className="text-center">
-            <div className="text-3xl font-bold text-amber-400">{Math.max(0, 300 - state.profile.dsaSolved)}</div>
-            <p className="text-xs text-slate-400">To target (300)</p>
-          </div>
-          <div className="text-center">
-            <div className="text-3xl font-bold text-cyan-400">{Math.round((state.profile.dsaSolved / 300) * 100)}%</div>
-            <p className="text-xs text-slate-400">Progress</p>
-          </div>
+          {skills.length === 0 ? (
+            <div className="panel"><EmptyState title="No skills yet" description="Add the skills you've used in projects or coursework." action={<button className="btn-primary text-sm" onClick={() => setModal({ open: true })}><Plus size={15} /> Add skill</button>} /></div>
+          ) : (
+            <>
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                <button onClick={() => setFilter('all')} className={cn('flex-shrink-0 px-3 py-1.5 rounded-md text-sm border', filter === 'all' ? 'bg-[#1b2028] text-white border-[#3a4351]' : 'text-slate-400 border-[#222831]')}>All {skills.length}</button>
+                {CATEGORIES.map(c => {
+                  const n = skills.filter(s => s.category === c.id).length;
+                  if (!n) return null;
+                  return (
+                    <button key={c.id} onClick={() => setFilter(c.id)} className={cn('flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm border', filter === c.id ? 'bg-[#1b2028] text-white border-[#3a4351]' : 'text-slate-400 border-[#222831]')}>
+                      {c.icon}{c.label} <span className="text-slate-500">{n}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {grouped.map(g => (
+                <div key={g.id}>
+                  <h3 className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-2">{g.label}</h3>
+                  <div className="grid sm:grid-cols-2 gap-2">
+                    {g.items.map(skill => (
+                      <div key={skill.id} className="panel p-3">
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <span className="text-sm font-medium text-white truncate">{skill.name}</span>
+                          <div className="flex items-center gap-1">
+                            <select value={skill.level} onChange={e => setSkill({ ...skill, level: e.target.value as SkillLevel })}
+                              className={cn('text-xs bg-transparent outline-none cursor-pointer capitalize', LEVEL_STYLE[skill.level].text)} aria-label={`${skill.name} level`}>
+                              {LEVELS.map(l => <option key={l} value={l} className="bg-[#1b2028] text-white">{l}</option>)}
+                            </select>
+                            <button onClick={() => removeSkill(skill.id)} className="p-1 text-slate-500 hover:text-red-400" aria-label={`Remove ${skill.name}`}><X size={13} /></button>
+                          </div>
+                        </div>
+                        <div className="h-1.5 bg-[#1b2028] rounded-full overflow-hidden">
+                          <div className={cn('h-full rounded-full transition-all', LEVEL_STYLE[skill.level].bar)} style={{ width: LEVEL_STYLE[skill.level].width }} />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
         </div>
-        <div className="progress-bar mt-4">
-          <div className="progress-fill" style={{ width: `${Math.min(100, (state.profile.dsaSolved / 300) * 100)}%` }} />
+
+        <div className="space-y-5">
+          <div className="panel p-5">
+            <h3 className="text-sm font-semibold text-white mb-1">Gaps for your target roles</h3>
+            <p className="text-xs text-slate-500 mb-4">{roles.map(r => r.title).join(', ')}</p>
+            {gaps.length === 0 ? (
+              <p className="text-sm text-green-400">You list every skill these roles ask for.</p>
+            ) : (
+              <ul className="space-y-2">
+                {gaps.map(([name, info]) => (
+                  <li key={name} className="flex items-center justify-between gap-2">
+                    <span className="text-sm text-slate-300">
+                      {name}
+                      <span className={cn('ml-2 text-[10px] uppercase tracking-wide', info.required ? 'text-red-400' : 'text-slate-500')}>{info.required ? 'Required' : 'Nice to have'}</span>
+                    </span>
+                    <button onClick={() => setModal({ open: true, preset: name })} className="text-xs text-[#6198f7] hover:underline flex-shrink-0">I have this</button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="panel p-5">
+            <h3 className="text-sm font-semibold text-white mb-3">DSA problems solved</h3>
+            <div className="flex items-center gap-3">
+              <input type="number" min={0} className="input w-28 text-lg font-semibold" value={state.profile.dsaSolved}
+                onChange={e => updateProfile({ dsaSolved: Math.max(0, Number(e.target.value) || 0) })} aria-label="DSA problems solved" />
+              <span className="text-sm text-slate-500">of {dsaTarget} suggested</span>
+            </div>
+            <div className="progress-bar mt-4"><div className="progress-fill" style={{ width: `${Math.min(100, (state.profile.dsaSolved / dsaTarget) * 100)}%` }} /></div>
+            <p className="text-xs text-slate-500 mt-2">Ticking problems off in the Question Bank updates this automatically.</p>
+          </div>
         </div>
       </div>
 
-      <AddSkillModal open={showAdd} onClose={() => setShowAdd(false)} />
+      {modal.open && <AddSkillModal key={modal.preset || 'new'} open onClose={() => setModal({ open: false })} preset={modal.preset} />}
     </div>
   );
 }
