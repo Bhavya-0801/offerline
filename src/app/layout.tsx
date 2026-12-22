@@ -7,12 +7,10 @@ import { ToastProvider } from '@/components/ui';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://offerline-app.vercel.app'),
-  title: {
-    default: 'Offerline — Placement tracker for engineering students',
-    template: '%s · Offerline',
-  },
+  // One title on every page, so the browser tab always reads "Offerline".
+  title: 'Offerline',
   description:
-    'Track every application, match your resume to job descriptions, practise interviews, find live openings and see which roles you are ready for. Live India job board with scam checks, and free job posting for employers.',
+    'Track every application, match your resume to job descriptions, practise interviews, find live openings and see which roles you are ready for. Live India job board with scam and ghost-job checks.',
   keywords: ['campus placement', 'placement tracker', 'resume ATS check', 'interview practice', 'fresher jobs', 'B.Tech placements'],
   openGraph: {
     title: 'Offerline',

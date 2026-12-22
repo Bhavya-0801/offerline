@@ -3,10 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 
 const APP_ROUTES = ['/dashboard', '/applications', '/jobs', '/calendar', '/insights', '/resume', '/interviews', '/practice', '/readiness', '/skills', '/profile', '/settings'];
-const ORG_ROUTES = ['/org'];
 const AUTH_ROUTES = ['/login', '/signup', '/forgot-password'];
-
-const matches = (routes: string[], pathname: string) => routes.some(r => pathname === r || pathname.startsWith(r + '/'));
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -31,25 +28,20 @@ export async function proxy(request: NextRequest) {
   // Refreshes the session cookie when needed and validates it with Supabase Auth.
   const { data } = await supabase.auth.getUser();
   const signedIn = Boolean(data.user);
-  // Routing only. What each account can read or change is enforced by row-level security.
-  const isOrgAccount = data.user?.user_metadata?.account_type === 'organisation';
-  const home = isOrgAccount ? '/org' : '/dashboard';
 
-  const redirect = (pathname: string, search = '') => {
+  const isApp = APP_ROUTES.some(r => pathname === r || pathname.startsWith(r + '/'));
+  if (isApp && !signedIn) {
     const url = request.nextUrl.clone();
-    url.pathname = pathname;
-    url.search = search;
+    url.pathname = '/login';
+    url.search = `?next=${encodeURIComponent(pathname + request.nextUrl.search)}`;
     return NextResponse.redirect(url);
-  };
-
-  const isApp = matches(APP_ROUTES, pathname);
-  const isOrg = matches(ORG_ROUTES, pathname);
-  if ((isApp || isOrg) && !signedIn) {
-    return redirect('/login', `?${isOrg ? 'as=org&' : ''}next=${encodeURIComponent(pathname + request.nextUrl.search)}`);
   }
-  if (signedIn && isOrg && !isOrgAccount) return redirect('/dashboard');
-  if (signedIn && isApp && isOrgAccount) return redirect('/org');
-  if (signedIn && AUTH_ROUTES.includes(pathname)) return redirect(home);
+  if (signedIn && AUTH_ROUTES.includes(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = '/dashboard';
+    url.search = '';
+    return NextResponse.redirect(url);
+  }
   return response;
 }
 

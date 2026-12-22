@@ -9,8 +9,6 @@ import {
 } from 'lucide-react';
 import { useApp } from '@/lib/context';
 import { EmptyState, ScoreBar, toast } from '@/components/ui';
-import { ApplyModal } from '@/components/jobs/apply-modal';
-import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from '@/lib/org';
 import { cn, getInitials, companyColor } from '@/lib/utils';
 import { getSupabase } from '@/lib/supabase/client';
 import {
@@ -103,8 +101,6 @@ function JobBoard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<JobListing | null>(null);
-  const [applying, setApplying] = useState<JobListing | null>(null);
-  const [myApps, setMyApps] = useState<Record<string, ApplicationStatus>>({});
   const [shown, setShown] = useState(PAGE);
   const [incoming, setIncoming] = useState(0);
   const [lastUpdate, setLastUpdate] = useState<string | null>(null);
@@ -181,27 +177,6 @@ function JobBoard() {
     return () => { sb.removeChannel(channel); };
   }, []);
 
-  const rowsRef = useRef<JobListing[]>([]);
-  useEffect(() => { rowsRef.current = rows; }, [rows]);
-
-  const loadMyApps = useCallback(async () => {
-    const { data } = await getSupabase().from('job_applications').select('posting_id,status');
-    setMyApps(Object.fromEntries(((data ?? []) as { posting_id: string; status: ApplicationStatus }[]).map((a) => [`offerline:${a.posting_id}`, a.status])));
-  }, []);
-  useEffect(() => {
-    const t = setTimeout(loadMyApps, 0);
-    const sb = getSupabase();
-    const ch = sb
-      .channel('my-applications')
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'job_applications' }, (payload) => {
-        const row = payload.new as { posting_id: string; status: ApplicationStatus };
-        setMyApps((m) => ({ ...m, [`offerline:${row.posting_id}`]: row.status }));
-        const job = rowsRef.current.find((j) => j.id === `offerline:${row.posting_id}`);
-        toast(`${job?.company ?? 'An employer'} updated your application: ${APPLICATION_STATUS_LABEL[row.status]}`, 'info');
-      })
-      .subscribe();
-    return () => { clearTimeout(t); sb.removeChannel(ch); };
-  }, [loadMyApps]);
 
   // Open a listing from a shared link (/jobs?job=<id>)
   useEffect(() => {
@@ -227,11 +202,11 @@ function JobBoard() {
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !applying) closeDrawer(); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeDrawer(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, applying]);
+  }, [open]);
 
   const scored = useMemo(
     () => rows.map((job) => ({ job, odds: computeOdds(job, state.profile.skills, now, state.profile.preferredRoles) })),
@@ -252,36 +227,9 @@ function JobBoard() {
 
   const openOdds = open ? computeOdds(open, state.profile.skills, now, state.profile.preferredRoles) : null;
 
-  const withdraw = async (job: JobListing) => {
-    if (!window.confirm(`Withdraw your application to ${job.company}? They will no longer see it.`)) return;
-    const { error: err } = await getSupabase().from('job_applications').delete().eq('posting_id', job.id.replace(/^offerline:/, ''));
-    if (err) return toast('Could not withdraw the application.', 'error');
-    setMyApps((m) => {
-      const next = { ...m };
-      delete next[job.id];
-      return next;
-    });
-    toast('Application withdrawn');
-  };
 
   const applyButton = (job: JobListing, size: 'sm' | 'md') => {
     const cls = size === 'sm' ? 'text-xs py-1.5 px-3' : 'text-sm';
-    if (job.applyInApp) {
-      const status = myApps[job.id];
-      if (status) {
-        return (
-          <span className="inline-flex items-center gap-2">
-            <span className={cn('btn-secondary !opacity-100 text-[#17603C] cursor-default', cls)} aria-live="polite">Applied · {APPLICATION_STATUS_LABEL[status]}</span>
-            {size === 'md' && <button className="text-xs text-slate-500 underline underline-offset-2 hover:text-[#B42318]" onClick={() => withdraw(job)}>Withdraw</button>}
-          </span>
-        );
-      }
-      return (
-        <button className={cn('btn-primary', cls)} disabled={!job.active} onClick={() => setApplying(job)}>
-          {size === 'md' ? `Apply on Offerline` : 'Apply'}
-        </button>
-      );
-    }
     return (
       <a href={job.url} target="_blank" rel="noopener noreferrer" className={cn('btn-primary', cls)}>
         {size === 'md' ? `Apply on ${job.verifiedEmployer ? `${job.company} careers` : job.source}` : 'Apply'} <ExternalLink size={16} />
@@ -300,7 +248,7 @@ function JobBoard() {
         <div>
           <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">Job board</h1>
           <p className="text-slate-400 text-sm mt-1 max-w-2xl">
-            Live jobs and internships in India from organisations hiring on Offerline, Unstop and 35 companies&apos; own careers sites. Each listing is checked for scam signs and old reposts, and gets an Odds score for how worth your time it is.
+            Live jobs and internships in India from Unstop and 35 companies&apos; own careers sites. Each listing is checked for scam signs and old reposts, and gets an Odds score for how worth your time it is.
           </p>
         </div>
         <p className="flex items-center gap-2 text-xs text-slate-500" aria-live="polite">
@@ -419,11 +367,7 @@ function JobBoard() {
                         </button>
                         <p className="text-sm text-slate-400 flex flex-wrap items-center gap-x-2">
                           {job.company}
-                          {job.source === 'Offerline' ? (
-                            <span className={cn('inline-flex items-center gap-1 text-xs', job.verifiedEmployer ? 'text-[#17603C]' : 'text-slate-500')}>
-                              {job.verifiedEmployer && <BadgeCheck size={14} />} Hiring on Offerline{job.verifiedEmployer ? ' · Verified' : ''}
-                            </span>
-                          ) : job.verifiedEmployer && (
+                          {job.verifiedEmployer && (
                             <span className="inline-flex items-center gap-1 text-xs text-[#17603C]"><BadgeCheck size={14} /> Employer site</span>
                           )}
                           {isNew && <span className="text-xs font-medium text-[#050505]">New</span>}
@@ -559,24 +503,12 @@ function JobBoard() {
             {open.excerpt && <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line break-words">{open.excerpt}</p>}
 
             <p className="text-xs text-slate-500 mt-6">
-              {open.source === 'Offerline' ? `Posted on Offerline by ${open.company}.` : open.verifiedEmployer ? `From ${open.company}'s careers site.` : `From ${open.source}.`} Posted {timeAgo(open.postedAt, now)}. Never pay a fee or share ID documents to get a job.
+              {open.verifiedEmployer ? `From ${open.company}'s careers site.` : `From ${open.source}.`} Posted {timeAgo(open.postedAt, now)}. Never pay a fee or share ID documents to get a job.
             </p>
           </aside>
         </>
       )}
 
-      {applying && (
-        <ApplyModal
-          job={applying}
-          profile={state.profile}
-          onClose={() => setApplying(null)}
-          onApplied={() => {
-            saveJob(applying, { applied: true });
-            setMyApps((m) => ({ ...m, [applying.id]: 'new' }));
-            setApplying(null);
-          }}
-        />
-      )}
     </div>
   );
 }

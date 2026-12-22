@@ -3,7 +3,7 @@ import { extractSkillsFromText, findUserSkill } from './skills';
 
 /** Columns the job board reads from public.jobs. */
 export const JOB_COLUMNS =
-  'id,source,title,company,company_logo,location,work_mode,employment_type,level,salary_min,salary_max,salary_period,skills,eligibility,excerpt,url,posted_at,deadline,applicants,verified_employer,trust_score,trust_flags,is_active,apply_in_app';
+  'id,source,title,company,company_logo,location,work_mode,employment_type,level,salary_min,salary_max,salary_period,skills,eligibility,excerpt,url,posted_at,deadline,applicants,verified_employer,trust_score,trust_flags,is_active';
 
 export interface JobRow {
   id: string;
@@ -32,11 +32,10 @@ export interface JobRow {
   trust_flags: JobTrustFlag[] | null;
   first_seen?: string;
   is_active: boolean;
-  apply_in_app?: boolean;
 }
 
 const SOURCE_NAMES: Record<string, JobSource> = {
-  offerline: 'Offerline', unstop: 'Unstop', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', himalayas: 'Himalayas',
+  unstop: 'Unstop', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', himalayas: 'Himalayas',
 };
 
 const https = (v: string | null | undefined) => (v && /^https:\/\//.test(v) ? v : undefined);
@@ -70,7 +69,6 @@ export function rowToJob(r: JobRow): JobListing {
     trustScore: r.trust_score,
     trustFlags: Array.isArray(r.trust_flags) ? r.trust_flags : [],
     active: r.is_active,
-    applyInApp: Boolean(r.apply_in_app),
   };
 }
 

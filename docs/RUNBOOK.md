@@ -55,14 +55,6 @@ Auth URLs are already set: Site URL `https://offerline-app.vercel.app`, redirect
 ## Load test
 `npm run build && npm start` then `npm run test:load` (or `node scripts/load-test.mjs <url>`). Last local result (1 instance, 2 vCPU): 650–1,100 req/s, p99 < 110 ms, 0 errors.
 
-## Organisation accounts
-
-- Tables: `organisations` (one per owner; `domain_verified` is computed by a trigger from the confirmed sign-in email vs the website domain and can't be set by the client), `org_postings`, `job_applications`, `application_notes`. RLS helpers `private.owns_org/owns_posting/owns_application` are the only functions in `private` that signed-in users can execute.
-- Publishing: the `org_postings_publish` trigger calls the `publish-posting` edge function through pg_net. It re-reads the posting, so calling it directly can't change what is published. Closing or deleting a posting updates `public.jobs` directly in the trigger.
-- Limits enforced in the database: 25 open postings and 15 new postings a day per organisation, deadlines within 120 days, 30 applications a day per student, one application per posting, organisations can't apply.
-- Expired postings are closed nightly by `offerline-close-postings` (pg_cron, 00:05 IST).
-- Security checks: `supabase/tests/org_rls_check.sql`.
-
 ## Load test — 22 Dec 2026 (production)
 
 `.github/workflows/load-test.yml` → `scripts/load/k6-production.js`, run from a GitHub-hosted runner (US) against Vercel and Supabase (Mumbai).

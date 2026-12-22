@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { LegalPage, Section } from '@/components/legal/legal-page';
 
-export const metadata: Metadata = { title: 'Terms of Service' };
+export const metadata: Metadata = { description: 'The rules for using Offerline.' };
 
 export default function TermsPage() {
   return (
@@ -23,16 +23,8 @@ export default function TermsPage() {
         </ul>
         <p>We may suspend accounts that break these rules.</p>
       </Section>
-      <Section heading="Organisations posting on Offerline">
-        <ul className="list-disc pl-5 space-y-1.5">
-          <li>Only post real, open roles at your own organisation, with honest pay, location and requirements.</li>
-          <li>Never charge applicants any fee or deposit, or ask for ID documents, bank details or OTPs before an offer. India&apos;s National Internship Portal terms also bar charging students.</li>
-          <li>Use applicants&apos; details only to assess them for the role they applied to. Don&apos;t sell them, add them to marketing lists or share them outside your hiring team.</li>
-          <li>Every posting is checked automatically and shown to students with its trust result. We may remove postings or suspend organisations that break these rules.</li>
-        </ul>
-      </Section>
       <Section heading="Job listings, pay data and AI feedback">
-        <p>Job listings come from organisations posting on Offerline, Unstop, employers' careers sites and other job boards. Offerline does not employ, vet or guarantee any organisation. The trust check and Odds score are automated guidance: a clean result doesn't guarantee a listing is genuine, so confirm details with the employer, and never pay a fee or share ID documents to get a job. Pay figures are published estimates with sources shown. Readiness scores and AI feedback are guidance, not a prediction of any hiring decision. Check AI suggestions before using them and never add skills or experience you don&apos;t have.</p>
+        <p>Job listings come from Unstop, employers' careers sites and other job boards. The trust check and Odds score are automated guidance: a clean result doesn't guarantee a listing is genuine, so confirm details with the employer, and never pay a fee or share ID documents to get a job. Pay figures are published estimates with sources shown. Readiness scores and AI feedback are guidance, not a prediction of any hiring decision. Check AI suggestions before using them and never add skills or experience you don&apos;t have.</p>
       </Section>
       <Section heading="Availability">
         <p>We aim to keep Offerline running but provide it &quot;as is&quot;, without guarantees of uptime or fitness for a particular purpose. Keep your own backups of anything important; you can export them from Settings.</p>

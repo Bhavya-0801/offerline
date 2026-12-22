@@ -23,7 +23,7 @@ const STATUS_COLORS: Record<ApplicationStatus, string> = {
   interview: '#050505', hr: '#d05a82', offer: '#1F7A4D', rejected: '#B42318', ghosted: '#625B52',
 };
 
-const SOURCES: ApplicationSource[] = ['campus', 'linkedin', 'company-career', 'referral', 'internshala', 'unstop', 'offerline', 'naukri', 'indeed', 'other'];
+const SOURCES: ApplicationSource[] = ['campus', 'linkedin', 'company-career', 'referral', 'internshala', 'unstop', 'naukri', 'indeed', 'other'];
 
 type FormState = {
   company: string; role: string; jobType: JobType; location: string; remote: boolean;

@@ -65,7 +65,6 @@ export default function LandingPage() {
           <div className="flex items-center gap-2">
             <a href="#features" className="hidden sm:inline-flex text-sm text-slate-400 hover:text-[#050505] px-3 py-2">Features</a>
             <a href="#how" className="hidden sm:inline-flex text-sm text-slate-400 hover:text-[#050505] px-3 py-2">How it works</a>
-            <Link href="/signup?as=org" className="hidden sm:inline-flex text-sm text-slate-400 hover:text-[#050505] px-3 py-2">For employers</Link>
             <Link href="/login" className="text-sm text-slate-300 hover:text-[#050505] px-3 py-2">Sign in</Link>
             <Link href="/signup" className="btn-primary text-sm py-2 px-4">Sign up</Link>
           </div>
@@ -188,24 +187,6 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Employers */}
-      <section className="border-y border-[#D6CDBE] bg-[#E5DED2]">
-        <div className="max-w-6xl mx-auto px-6 py-14 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
-          <div>
-            <p className="text-sm font-medium text-slate-500 mb-2">For employers</p>
-            <h2 className="text-3xl font-semibold tracking-tight mb-3">Hiring interns or freshers? Post for free.</h2>
-            <p className="text-slate-400 leading-relaxed">
-              Your posting goes live on the Offerline job board within seconds. Sign up with your company email to get a Verified badge,
-              see how many of your required skills each applicant has, and shortlist them in one place. Students see every status change.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 md:justify-end">
-            <Link href="/signup?as=org" className="btn-primary px-6 py-3">Register your organisation <ArrowRight size={16} /></Link>
-            <Link href="/login?as=org" className="btn-secondary px-6 py-3">Organisation sign in</Link>
-          </div>
-        </div>
-      </section>
-
       {/* Privacy + CTA */}
       <section>
         <div className="max-w-6xl mx-auto px-6 py-20 grid md:grid-cols-2 gap-10 items-center">
@@ -216,7 +197,7 @@ export default function LandingPage() {
             </div>
             <h2 className="text-3xl font-semibold tracking-tight mb-3">Your data is yours.</h2>
             <p className="text-slate-400 leading-relaxed">
-              Each account can only ever read its own data, enforced in the database itself. No ads and no selling data. An employer sees your details only when you apply to their posting.
+              Each account can only ever read its own data, enforced in the database itself. No ads, no selling data, no sharing with recruiters.
               Export a JSON backup whenever you like, and deleting your account removes everything from our servers.
             </p>
           </div>
@@ -235,7 +216,7 @@ export default function LandingPage() {
       <footer className="border-t border-[#D6CDBE]">
         <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
           <Logo size={22} />
-          <p className="text-center sm:text-left">Job listings from organisations on Offerline, Unstop, employer careers sites and Himalayas. Pay data credited where shown.</p>
+          <p className="text-center sm:text-left">Job listings from Unstop, employer careers sites and Himalayas. Pay data credited where shown.</p>
           <nav aria-label="Legal" className="flex gap-4">
             <Link href="/privacy" className="hover:text-[#050505]">Privacy</Link>
             <Link href="/terms" className="hover:text-[#050505]">Terms</Link>

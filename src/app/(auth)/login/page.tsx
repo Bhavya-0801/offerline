@@ -5,19 +5,15 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { getSupabase } from '@/lib/supabase/client';
-import { AccountTabs, AuthShell, FormError, friendlyAuthError, type AccountType } from '@/components/auth/auth-shell';
+import { AuthShell, FormError, friendlyAuthError } from '@/components/auth/auth-shell';
 
-function safeNext(next: string | null, home: string) {
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return home;
-  // Send each account type to its own area even if the link pointed at the other one.
-  const orgPath = next === '/org' || next.startsWith('/org/');
-  return orgPath === (home === '/org') ? next : home;
+function safeNext(next: string | null) {
+  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
 }
 
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const [as, setAs] = useState<AccountType>(params.get('as') === 'org' ? 'organisation' : 'student');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState(params.get('error') === 'link' ? 'That link has expired or was already used. Request a new one.' : '');
@@ -28,26 +24,24 @@ function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    const { data, error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
+    const { error } = await getSupabase().auth.signInWithPassword({ email: email.trim(), password });
     setLoading(false);
     if (error) return setError(friendlyAuthError(error.message));
-    const home = data.user?.user_metadata?.account_type === 'organisation' ? '/org' : '/dashboard';
-    router.replace(safeNext(params.get('next'), home));
+    router.replace(safeNext(params.get('next')));
     router.refresh();
   };
 
   return (
     <AuthShell
-      title={as === 'organisation' ? 'Sign in as an organisation' : 'Sign in to Offerline'}
-      subtitle={as === 'organisation' ? 'Manage your postings and review applicants.' : 'Your applications and prep, synced across devices.'}
-      footer={<>New here? <Link href={as === 'organisation' ? '/signup?as=org' : '/signup'} className="text-[#050505] font-medium underline underline-offset-2">{as === 'organisation' ? 'Register your organisation' : 'Create an account'}</Link></>}
+      title="Sign in to Offerline"
+      subtitle="Your applications and prep, synced across devices."
+      footer={<>New here? <Link href="/signup" className="text-[#050505] font-medium underline underline-offset-2">Create an account</Link></>}
     >
-      <AccountTabs value={as} onChange={setAs} />
       <form onSubmit={submit} className="space-y-4" noValidate>
         {notice && <p role="status" className="text-sm text-green-400 bg-[#E6F1EA] border border-green-500/25 rounded-md px-3 py-2">{notice}</p>}
         <FormError message={error} />
         <div>
-          <label className="input-label" htmlFor="email">{as === 'organisation' ? 'Work email' : 'Email'}</label>
+          <label className="input-label" htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" required className="input" value={email} onChange={e => setEmail(e.target.value)} />
         </div>
         <div>

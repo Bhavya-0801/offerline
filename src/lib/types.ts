@@ -19,7 +19,6 @@ export type ApplicationSource =
   | 'referral'
   | 'internshala'
   | 'unstop'
-  | 'offerline'
   | 'naukri'
   | 'indeed'
   | 'campus'
@@ -317,7 +316,7 @@ export interface PracticeQuestion {
   hint?: string;
 }
 
-export type JobSource = 'Offerline' | 'Unstop' | 'Greenhouse' | 'Lever' | 'Ashby' | 'Himalayas';
+export type JobSource = 'Unstop' | 'Greenhouse' | 'Lever' | 'Ashby' | 'Himalayas';
 export type JobLevel = 'intern' | 'entry' | 'mid' | 'senior';
 
 export interface JobTrustFlag {
@@ -353,5 +352,4 @@ export interface JobListing {
   trustScore: number;
   trustFlags: JobTrustFlag[];
   active: boolean;
-  applyInApp: boolean; // posted by an organisation on Offerline; apply inside the app
 }

@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/supabase/config';
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [{ userAgent: '*', allow: ['/', '/privacy', '/terms', '/signup', '/login'], disallow: ['/api/', '/org', '/dashboard', '/applications', '/jobs', '/auth/'] }],
+    rules: [{ userAgent: '*', allow: ['/', '/privacy', '/terms', '/signup', '/login'], disallow: ['/api/', '/dashboard', '/applications', '/jobs', '/auth/'] }],
     sitemap: `${SITE_URL}/sitemap.xml`,
   };
 }

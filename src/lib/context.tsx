@@ -38,7 +38,7 @@ interface AppContextType {
   completeOnboarding: (profile: Partial<UserProfile>) => void;
   setGhostedThreshold: (days: number) => void;
   setPracticeStatus: (questionId: string, status: PracticeStatus) => void;
-  saveJob: (job: JobListing, opts?: { applied?: boolean }) => void;
+  saveJob: (job: JobListing) => void;
   isJobSaved: (jobId: string) => boolean;
   importState: (data: AppState) => void;
   clearAllData: () => void;
@@ -352,22 +352,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [update]);
 
-  const saveJob = useCallback((job: JobListing, opts: { applied?: boolean } = {}) => {
+  const saveJob = useCallback((job: JobListing) => {
     const now = new Date().toISOString();
     const today = now.slice(0, 10);
-    const appliedEvent = { id: generateId(), type: 'applied' as const, date: today, title: `Applied on Offerline to ${job.company}` };
     update(prev => {
-      if (prev.savedJobIds.includes(job.id)) {
-        if (!opts.applied) return prev;
-        // Already saved: move the existing card to Applied.
-        return {
-          ...prev,
-          applications: prev.applications.map(a =>
-            a.company === job.company && a.role === job.title && a.status === 'saved'
-              ? { ...a, status: 'applied' as const, applicationDate: today, updatedAt: now, events: [...a.events, appliedEvent] }
-              : a),
-        };
-      }
+      if (prev.savedJobIds.includes(job.id)) return prev;
       const app: Application = {
         id: generateId(),
         company: job.company,
@@ -378,18 +367,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         location: job.location,
         remote: job.remote,
         salary: job.salary,
-        status: opts.applied ? 'applied' : 'saved',
-        source: job.source === 'Offerline' ? 'offerline' : job.verifiedEmployer ? 'company-career' : job.source === 'Unstop' ? 'unstop' : 'other',
+        status: 'saved',
+        source: job.verifiedEmployer ? 'company-career' : job.source === 'Unstop' ? 'unstop' : 'other',
         deadline: job.deadline?.slice(0, 10),
         applicationDate: today,
         referral: false,
         applicationUrl: job.url,
         skillsRequired: job.tags.slice(0, 8),
-        notes: `Found on ${job.source === 'Offerline' ? 'Offerline (posted by the organisation)' : job.verifiedEmployer ? `${job.company} careers site` : job.source}.${job.deadline ? ` Apply by ${job.deadline.slice(0, 10)}.` : ''}`,
+        notes: `Found on ${job.verifiedEmployer ? `${job.company} careers site` : job.source}.${job.deadline ? ` Apply by ${job.deadline.slice(0, 10)}.` : ''}`,
         priority: 'medium',
-        events: opts.applied
-          ? [appliedEvent]
-          : [{ id: generateId(), type: 'note', date: today, title: `Saved from ${job.source} job board` }],
+        events: [{ id: generateId(), type: 'note', date: today, title: `Saved from ${job.source} job board` }],
         createdAt: now,
         updatedAt: now,
       };
