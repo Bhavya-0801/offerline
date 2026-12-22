@@ -1,0 +1,40 @@
+name: Load test (production)
+
+# Manual only. Simulates up to 1,000 concurrent users against the live site and
+# Supabase using throwaway test accounts. See scripts/load/k6-production.js.
+on:
+  workflow_dispatch:
+    inputs:
+      peak:
+        description: Peak concurrent simulated users
+        default: '1000'
+      hold:
+        description: How long to hold the peak (k6 duration)
+        default: '2m'
+      lt_password:
+        description: Password of the throwaway lt*@loadtest.offerline.invalid accounts (rotated after the run)
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  k6:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mask the test password
+        run: echo "::add-mask::${{ inputs.lt_password }}"
+      - uses: grafana/setup-k6-action@v1
+      - name: Run k6
+        env:
+          PEAK: ${{ inputs.peak }}
+          HOLD: ${{ inputs.hold }}
+          LT_PASSWORD: ${{ inputs.lt_password }}
+        run: k6 run --no-usage-report scripts/load/k6-production.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: k6-summary
+          path: summary.json

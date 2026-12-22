@@ -3,7 +3,7 @@ import { extractSkillsFromText, findUserSkill } from './skills';
 
 /** Columns the job board reads from public.jobs. */
 export const JOB_COLUMNS =
-  'id,source,title,company,company_logo,location,cities,work_mode,employment_type,level,salary_min,salary_max,salary_period,skills,eligibility,excerpt,url,posted_at,deadline,applicants,views,verified_employer,trust_score,trust_flags,first_seen,is_active,apply_in_app';
+  'id,source,title,company,company_logo,location,work_mode,employment_type,level,salary_min,salary_max,salary_period,skills,eligibility,excerpt,url,posted_at,deadline,applicants,verified_employer,trust_score,trust_flags,is_active,apply_in_app';
 
 export interface JobRow {
   id: string;
@@ -12,7 +12,7 @@ export interface JobRow {
   company: string;
   company_logo: string | null;
   location: string;
-  cities: string[] | null;
+  cities?: string[] | null;
   work_mode: string;
   employment_type: string;
   level: string;
@@ -26,11 +26,11 @@ export interface JobRow {
   posted_at: string;
   deadline: string | null;
   applicants: number | null;
-  views: number | null;
+  views?: number | null;
   verified_employer: boolean;
   trust_score: number;
   trust_flags: JobTrustFlag[] | null;
-  first_seen: string;
+  first_seen?: string;
   is_active: boolean;
   apply_in_app?: boolean;
 }
@@ -63,7 +63,7 @@ export function rowToJob(r: JobRow): JobListing {
     source: SOURCE_NAMES[r.source] ?? 'Unstop',
     verifiedEmployer: r.verified_employer,
     postedAt: r.posted_at,
-    firstSeen: r.first_seen,
+    firstSeen: r.first_seen ?? r.posted_at,
     deadline: r.deadline ?? undefined,
     applicants: r.applicants ?? undefined,
     views: r.views ?? undefined,

@@ -128,7 +128,7 @@ function JobBoard() {
       if (c) q = q.ilike('location', `%${c}%`);
       const term = safeSearchTerm(submitted);
       if (term) q = q.or(`title.ilike.%${term}%,company.ilike.%${term}%,excerpt.ilike.%${term}%`);
-      const { data, error: err } = await q.order('posted_at', { ascending: false }).limit(400);
+      const { data, error: err } = await q.order('posted_at', { ascending: false }).limit(250);
       if (err) throw err;
       setRows(((data ?? []) as unknown as JobRow[]).map(rowToJob));
       setShown(PAGE);
