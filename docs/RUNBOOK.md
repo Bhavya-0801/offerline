@@ -62,3 +62,18 @@ Auth URLs are already set: Site URL `https://offerline-app.vercel.app`, redirect
 - Limits enforced in the database: 25 open postings and 15 new postings a day per organisation, deadlines within 120 days, 30 applications a day per student, one application per posting, organisations can't apply.
 - Expired postings are closed nightly by `offerline-close-postings` (pg_cron, 00:05 IST).
 - Security checks: `supabase/tests/org_rls_check.sql`.
+
+## Load test — 22 Dec 2026 (production)
+
+`.github/workflows/load-test.yml` → `scripts/load/k6-production.js`, run from a GitHub-hosted runner (US) against Vercel and Supabase (Mumbai).
+1,000 concurrent simulated users for 2 minutes at peak (4 minutes total): 600 browsing public pages, 250 on the job board, 150 signed-in students loading and saving their workspace (1,000 throwaway accounts `lt*@loadtest.offerline.invalid`).
+
+| | Requests | Failed | Median | p95 | p99 |
+| --- | --- | --- | --- | --- | --- |
+| Pages (Vercel) | 22,318 | 0 | 51 ms | 73 ms | 126 ms |
+| Job board (Supabase REST) | 2,882 | 0 | 718 ms | 866 ms | 1.5 s |
+| Workspace load/save (RLS) | 2,953 | 0 | 274 ms | 339 ms | 1.0 s |
+
+28,200 requests, 0 failed, 30,581/30,581 checks passed. Database at peak: 17/60 connections, no lock waits, 100% cache hit.
+Supabase latencies include ~245 ms of US→Mumbai network time per request; users in India don't pay that.
+Supabase Auth allowed ~45 sign-ins from one IP before rate-limiting (Auth → Rate Limits). Raise it before placement drives where a whole campus signs in from one NATed IP.
