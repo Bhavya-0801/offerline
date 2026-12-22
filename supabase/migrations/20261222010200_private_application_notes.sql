@@ -22,8 +22,7 @@ create policy "org manages notes" on public.application_notes for all to authent
 revoke all on public.application_notes from anon;
 grant select, insert, update, delete on public.application_notes to authenticated;
 
--- job_applications.org_note is no longer used or writable; drop it once confirmed:
--- alter table public.job_applications drop column org_note;
+alter table public.job_applications drop column if exists org_note;
 revoke update on public.job_applications from authenticated;
 grant update (status) on public.job_applications to authenticated;
 
