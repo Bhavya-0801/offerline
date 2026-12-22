@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     template: '%s · Offerline',
   },
   description:
-    'Track every application, match your resume to job descriptions, practise interviews, find live openings and see which roles you are ready for. Free, private, and stored in your browser.',
+    'Track every application, match your resume to job descriptions, practise interviews, find live openings and see which roles you are ready for. Live India job board with scam checks, and free job posting for employers.',
   keywords: ['campus placement', 'placement tracker', 'resume ATS check', 'interview practice', 'fresher jobs', 'B.Tech placements'],
   openGraph: {
     title: 'Offerline',

@@ -3,7 +3,7 @@ import { extractSkillsFromText, findUserSkill } from './skills';
 
 /** Columns the job board reads from public.jobs. */
 export const JOB_COLUMNS =
-  'id,source,title,company,company_logo,location,cities,work_mode,employment_type,level,salary_min,salary_max,salary_period,skills,eligibility,excerpt,url,posted_at,deadline,applicants,views,verified_employer,trust_score,trust_flags,first_seen,is_active';
+  'id,source,title,company,company_logo,location,cities,work_mode,employment_type,level,salary_min,salary_max,salary_period,skills,eligibility,excerpt,url,posted_at,deadline,applicants,views,verified_employer,trust_score,trust_flags,first_seen,is_active,apply_in_app';
 
 export interface JobRow {
   id: string;
@@ -32,10 +32,11 @@ export interface JobRow {
   trust_flags: JobTrustFlag[] | null;
   first_seen: string;
   is_active: boolean;
+  apply_in_app?: boolean;
 }
 
 const SOURCE_NAMES: Record<string, JobSource> = {
-  unstop: 'Unstop', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', himalayas: 'Himalayas',
+  offerline: 'Offerline', unstop: 'Unstop', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby', himalayas: 'Himalayas',
 };
 
 const https = (v: string | null | undefined) => (v && /^https:\/\//.test(v) ? v : undefined);
@@ -69,6 +70,7 @@ export function rowToJob(r: JobRow): JobListing {
     trustScore: r.trust_score,
     trustFlags: Array.isArray(r.trust_flags) ? r.trust_flags : [],
     active: r.is_active,
+    applyInApp: Boolean(r.apply_in_app),
   };
 }
 
@@ -227,32 +229,6 @@ export function trustBand(score: number): { label: string; tone: 'good' | 'warn'
   if (score >= 80) return { label: 'Looks genuine', tone: 'good' };
   if (score >= 55) return { label: 'Check before applying', tone: 'warn' };
   return { label: 'High risk', tone: 'bad' };
-}
-
-// ---------------------------------------------------------------------------
-// LinkedIn and Internshala don't allow automated collection, so Offerline links
-// to their own search with filters already set instead of copying listings.
-
-export function linkedInSearchUrl(query: string, opts: { internship?: boolean; pastDay?: boolean } = {}): string {
-  const p = new URLSearchParams({
-    keywords: query || 'software engineer',
-    location: 'India',
-    geoId: '102713980',
-    f_E: opts.internship ? '1' : '1,2',
-    sortBy: 'DD',
-  });
-  if (opts.pastDay !== false) p.set('f_TPR', 'r86400');
-  return `https://www.linkedin.com/jobs/search/?${p}`;
-}
-
-function slug(s: string) {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-}
-
-export function internshalaSearchUrl(query: string, opts: { internship?: boolean } = {}): string {
-  const kind = opts.internship === false ? 'jobs' : 'internships';
-  const q = slug(query);
-  return q ? `https://internshala.com/${kind}/keywords-${q}/` : `https://internshala.com/${kind}/`;
 }
 
 /** Strip characters PostgREST treats as syntax inside or() filters. */

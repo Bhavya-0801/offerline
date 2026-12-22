@@ -1,17 +1,20 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter, useSearchParams } from 'next/navigation';
 import {
   Search, ExternalLink, Bookmark, BookmarkCheck, MapPin, Clock, X, AlertCircle, ShieldCheck,
   ShieldAlert, Users, CalendarClock, BadgeCheck, Radio, ArrowUp,
 } from 'lucide-react';
 import { useApp } from '@/lib/context';
 import { EmptyState, ScoreBar, toast } from '@/components/ui';
+import { ApplyModal } from '@/components/jobs/apply-modal';
+import { APPLICATION_STATUS_LABEL, type ApplicationStatus } from '@/lib/org';
 import { cn, getInitials, companyColor } from '@/lib/utils';
 import { getSupabase } from '@/lib/supabase/client';
 import {
-  JOB_COLUMNS, rowToJob, computeOdds, trustBand, linkedInSearchUrl, internshalaSearchUrl, safeSearchTerm,
+  JOB_COLUMNS, rowToJob, computeOdds, trustBand, safeSearchTerm,
   EMPLOYMENT_LABEL, LEVEL_LABEL, WORK_MODE_LABEL, type JobRow, type Odds,
 } from '@/lib/jobs';
 import type { JobListing } from '@/lib/types';
@@ -80,8 +83,14 @@ const FLAG_TONE: Record<string, string> = {
 };
 
 export default function JobsPage() {
+  return <Suspense fallback={null}><JobBoard /></Suspense>;
+}
+
+function JobBoard() {
   const { state, saveJob, isJobSaved } = useApp();
-  const defaultQuery = state.profile.preferredRoles[0]?.replace(/ \/.*$/, '') || '';
+  const params = useSearchParams();
+  const router = useRouter();
+  const linkedJob = params.get('job');
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
   const [type, setType] = useState<TypeFilter>('any');
@@ -94,6 +103,8 @@ export default function JobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<JobListing | null>(null);
+  const [applying, setApplying] = useState<JobListing | null>(null);
+  const [myApps, setMyApps] = useState<Record<string, ApplicationStatus>>({});
   const [shown, setShown] = useState(PAGE);
   const [incoming, setIncoming] = useState(0);
   const [lastUpdate, setLastUpdate] = useState<string | null>(null);
@@ -170,12 +181,57 @@ export default function JobsPage() {
     return () => { sb.removeChannel(channel); };
   }, []);
 
+  const rowsRef = useRef<JobListing[]>([]);
+  useEffect(() => { rowsRef.current = rows; }, [rows]);
+
+  const loadMyApps = useCallback(async () => {
+    const { data } = await getSupabase().from('job_applications').select('posting_id,status');
+    setMyApps(Object.fromEntries(((data ?? []) as { posting_id: string; status: ApplicationStatus }[]).map((a) => [`offerline:${a.posting_id}`, a.status])));
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(loadMyApps, 0);
+    const sb = getSupabase();
+    const ch = sb
+      .channel('my-applications')
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'job_applications' }, (payload) => {
+        const row = payload.new as { posting_id: string; status: ApplicationStatus };
+        setMyApps((m) => ({ ...m, [`offerline:${row.posting_id}`]: row.status }));
+        const job = rowsRef.current.find((j) => j.id === `offerline:${row.posting_id}`);
+        toast(`${job?.company ?? 'An employer'} updated your application: ${APPLICATION_STATUS_LABEL[row.status]}`, 'info');
+      })
+      .subscribe();
+    return () => { clearTimeout(t); sb.removeChannel(ch); };
+  }, [loadMyApps]);
+
+  // Open a listing from a shared link (/jobs?job=<id>)
+  useEffect(() => {
+    if (!linkedJob || loading) return;
+    const found = rows.find((j) => j.id === linkedJob);
+    if (found) {
+      const t = setTimeout(() => setOpen(found), 0);
+      return () => clearTimeout(t);
+    }
+    let alive = true;
+    getSupabase().from('jobs').select(JOB_COLUMNS).eq('id', linkedJob).maybeSingle().then(({ data }) => {
+      if (!alive) return;
+      if (data) setOpen(rowToJob(data as unknown as JobRow));
+      else toast('That listing is no longer available.', 'info');
+    });
+    return () => { alive = false; };
+  }, [linkedJob, loading, rows]);
+
+  const closeDrawer = () => {
+    setOpen(null);
+    if (linkedJob) router.replace('/jobs');
+  };
+
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !applying) closeDrawer(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [open]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, applying]);
 
   const scored = useMemo(
     () => rows.map((job) => ({ job, odds: computeOdds(job, state.profile.skills, now, state.profile.preferredRoles) })),
@@ -195,8 +251,43 @@ export default function JobsPage() {
   }, [scored, hideRisky, sort]);
 
   const openOdds = open ? computeOdds(open, state.profile.skills, now, state.profile.preferredRoles) : null;
-  const searchFor = submitted || defaultQuery || 'software engineer';
-  const wantsIntern = type === 'internship';
+
+  const withdraw = async (job: JobListing) => {
+    if (!window.confirm(`Withdraw your application to ${job.company}? They will no longer see it.`)) return;
+    const { error: err } = await getSupabase().from('job_applications').delete().eq('posting_id', job.id.replace(/^offerline:/, ''));
+    if (err) return toast('Could not withdraw the application.', 'error');
+    setMyApps((m) => {
+      const next = { ...m };
+      delete next[job.id];
+      return next;
+    });
+    toast('Application withdrawn');
+  };
+
+  const applyButton = (job: JobListing, size: 'sm' | 'md') => {
+    const cls = size === 'sm' ? 'text-xs py-1.5 px-3' : 'text-sm';
+    if (job.applyInApp) {
+      const status = myApps[job.id];
+      if (status) {
+        return (
+          <span className="inline-flex items-center gap-2">
+            <span className={cn('btn-secondary !opacity-100 text-[#17603C] cursor-default', cls)} aria-live="polite">Applied · {APPLICATION_STATUS_LABEL[status]}</span>
+            {size === 'md' && <button className="text-xs text-slate-500 underline underline-offset-2 hover:text-[#B42318]" onClick={() => withdraw(job)}>Withdraw</button>}
+          </span>
+        );
+      }
+      return (
+        <button className={cn('btn-primary', cls)} disabled={!job.active} onClick={() => setApplying(job)}>
+          {size === 'md' ? `Apply on Offerline` : 'Apply'}
+        </button>
+      );
+    }
+    return (
+      <a href={job.url} target="_blank" rel="noopener noreferrer" className={cn('btn-primary', cls)}>
+        {size === 'md' ? `Apply on ${job.verifiedEmployer ? `${job.company} careers` : job.source}` : 'Apply'} <ExternalLink size={16} />
+      </a>
+    );
+  };
 
   const save = (job: JobListing) => {
     saveJob(job);
@@ -209,7 +300,7 @@ export default function JobsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">Job board</h1>
           <p className="text-slate-400 text-sm mt-1 max-w-2xl">
-            Live jobs and internships in India from Unstop and 35 companies&apos; own careers sites. Each listing is checked for scam signs and old reposts, and gets an Odds score for how worth your time it is.
+            Live jobs and internships in India from organisations hiring on Offerline, Unstop and 35 companies&apos; own careers sites. Each listing is checked for scam signs and old reposts, and gets an Odds score for how worth your time it is.
           </p>
         </div>
         <p className="flex items-center gap-2 text-xs text-slate-500" aria-live="polite">
@@ -306,7 +397,7 @@ export default function JobsPage() {
           <EmptyState
             icon={<Search size={34} />}
             title="No open listings match"
-            description="Try a broader term like “developer”, clear the city, or switch to Any experience. You can also search LinkedIn and Internshala below."
+            description="Try a broader term like “developer”, clear the city, or switch to Any experience."
           />
         </div>
       ) : (
@@ -328,7 +419,11 @@ export default function JobsPage() {
                         </button>
                         <p className="text-sm text-slate-400 flex flex-wrap items-center gap-x-2">
                           {job.company}
-                          {job.verifiedEmployer && (
+                          {job.source === 'Offerline' ? (
+                            <span className={cn('inline-flex items-center gap-1 text-xs', job.verifiedEmployer ? 'text-[#17603C]' : 'text-slate-500')}>
+                              {job.verifiedEmployer && <BadgeCheck size={14} />} Hiring on Offerline{job.verifiedEmployer ? ' · Verified' : ''}
+                            </span>
+                          ) : job.verifiedEmployer && (
                             <span className="inline-flex items-center gap-1 text-xs text-[#17603C]"><BadgeCheck size={14} /> Employer site</span>
                           )}
                           {isNew && <span className="text-xs font-medium text-[#050505]">New</span>}
@@ -359,9 +454,7 @@ export default function JobsPage() {
                         <button onClick={() => save(job)} disabled={saved} className={cn('btn-secondary text-xs py-1.5 px-3', saved && '!opacity-100 text-[#17603C]')}>
                           {saved ? <><BookmarkCheck size={16} /> Saved</> : <><Bookmark size={16} /> Save</>}
                         </button>
-                        <a href={job.url} target="_blank" rel="noopener noreferrer" className="btn-primary text-xs py-1.5 px-3">
-                          Apply <ExternalLink size={16} />
-                        </a>
+                        {applyButton(job, 'sm')}
                       </div>
                     </div>
                   </div>
@@ -378,21 +471,10 @@ export default function JobsPage() {
         </button>
       )}
 
-      <section className="panel p-4 flex flex-wrap items-center gap-3" aria-label="Search other job sites">
-        <p className="text-sm text-slate-400 flex-1 min-w-[220px]">
-          Also search “{searchFor}” on the sites that don&apos;t share their listings. Filters for India, entry level and the last 24 hours are already set.
-        </p>
-        <a className="btn-secondary text-sm" target="_blank" rel="noopener noreferrer" href={linkedInSearchUrl(searchFor, { internship: wantsIntern })}>
-          LinkedIn <ExternalLink size={16} />
-        </a>
-        <a className="btn-secondary text-sm" target="_blank" rel="noopener noreferrer" href={internshalaSearchUrl(searchFor, { internship: type !== 'full_time' })}>
-          Internshala <ExternalLink size={16} />
-        </a>
-      </section>
 
       {open && openOdds && (
         <>
-          <div className="drawer-overlay" onClick={() => setOpen(null)} />
+          <div className="drawer-overlay" onClick={closeDrawer} />
           <aside className="drawer" role="dialog" aria-modal="true" aria-label={open.title}>
             <div className="flex items-start justify-between gap-3 mb-4">
               <div className="flex items-center gap-3 min-w-0">
@@ -402,15 +484,13 @@ export default function JobsPage() {
                   <p className="text-sm text-slate-400">{open.company} · {open.location}</p>
                 </div>
               </div>
-              <button onClick={() => setOpen(null)} className="p-2 text-slate-400 hover:text-[#050505]" aria-label="Close" autoFocus><X size={18} /></button>
+              <button onClick={closeDrawer} className="p-2 text-slate-400 hover:text-[#050505]" aria-label="Close" autoFocus><X size={18} /></button>
             </div>
 
             {!open.active && <p className="mb-4 text-sm text-[#B42318]">This listing has just closed.</p>}
 
             <div className="flex flex-wrap gap-2 mb-5">
-              <a href={open.url} target="_blank" rel="noopener noreferrer" className="btn-primary text-sm">
-                Apply on {open.verifiedEmployer ? `${open.company} careers` : open.source} <ExternalLink size={16} />
-              </a>
+              {applyButton(open, 'md')}
               <button onClick={() => save(open)} disabled={isJobSaved(open.id)} className="btn-secondary text-sm">
                 {isJobSaved(open.id) ? <><BookmarkCheck size={16} /> In your applications</> : <><Bookmark size={16} /> Save to applications</>}
               </button>
@@ -479,10 +559,23 @@ export default function JobsPage() {
             {open.excerpt && <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line break-words">{open.excerpt}</p>}
 
             <p className="text-xs text-slate-500 mt-6">
-              {open.verifiedEmployer ? `From ${open.company}'s careers site.` : `From ${open.source}.`} Posted {timeAgo(open.postedAt, now)}. Never pay a fee or share ID documents to get a job.
+              {open.source === 'Offerline' ? `Posted on Offerline by ${open.company}.` : open.verifiedEmployer ? `From ${open.company}'s careers site.` : `From ${open.source}.`} Posted {timeAgo(open.postedAt, now)}. Never pay a fee or share ID documents to get a job.
             </p>
           </aside>
         </>
+      )}
+
+      {applying && (
+        <ApplyModal
+          job={applying}
+          profile={state.profile}
+          onClose={() => setApplying(null)}
+          onApplied={() => {
+            saveJob(applying, { applied: true });
+            setMyApps((m) => ({ ...m, [applying.id]: 'new' }));
+            setApplying(null);
+          }}
+        />
       )}
     </div>
   );

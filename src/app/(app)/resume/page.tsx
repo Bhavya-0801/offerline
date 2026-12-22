@@ -216,7 +216,7 @@ function ResumeInner() {
             <div>
               <p className="text-sm font-semibold text-[#050505] flex items-center gap-1.5"><Sparkles size={16} className="text-[#050505]" /> AI review</p>
               <p className="text-xs text-slate-500">
-                {aiEnabled === false ? 'Not configured on this deployment. The site owner can add a free Gemini API key to turn it on.' : 'Line-by-line feedback and bullet rewrites from Google Gemini.'}
+                {aiEnabled === false ? 'Not available right now. The match score and checks above don’t need it.' : 'Line-by-line feedback and bullet rewrites from Google Gemini.'}
               </p>
             </div>
             {aiEnabled && !ai && (

@@ -81,7 +81,7 @@ export default function ProfilePage() {
     <div className="space-y-6 animate-fade-in max-w-6xl mx-auto">
       <SectionHeader
         title="Profile"
-        subtitle="Your details power readiness scores, job matching and AI feedback. Stored only in this browser."
+        subtitle="Your details power readiness scores, job matching and the applications you send on Offerline. Saved to your private account."
         action={
           <button
             onClick={() => handleSave()}
@@ -132,20 +132,22 @@ export default function ProfilePage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-2 border-b border-[#D6CDBE] pb-2 text-sm">
+      <div role="tablist" aria-label="Profile sections" className="flex gap-2 border-b border-[#D6CDBE] pb-2 text-sm overflow-x-auto -mx-1 px-1">
         {[
           { id: 'general', label: 'Basic Info', icon: User },
-          { id: 'academic', label: 'Academic & University', icon: GraduationCap },
+          { id: 'academic', label: 'Academics', icon: GraduationCap },
           { id: 'metrics', label: 'DSA & Credentials', icon: Terminal },
-          { id: 'portfolio', label: 'Links & Socials', icon: Globe },
+          { id: 'portfolio', label: 'Links', icon: Globe },
         ].map(tab => {
           const Icon = tab.icon;
           return (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
+              role="tab"
+              aria-selected={activeTab === tab.id}
+              onClick={() => setActiveTab(tab.id as typeof activeTab)}
               className={cn(
-                'flex items-center gap-2 px-4 py-2 rounded-xl font-medium transition-colors text-xs',
+                'flex items-center gap-2 px-4 py-2 rounded-lg font-medium transition-colors text-xs whitespace-nowrap flex-shrink-0',
                 activeTab === tab.id
                   ? 'bg-[#E2DACD] text-[#050505] border border-[#A89C88]'
                   : 'text-slate-400 hover:text-[#050505] hover:bg-[#E2DACD]'

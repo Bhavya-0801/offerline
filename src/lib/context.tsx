@@ -38,7 +38,7 @@ interface AppContextType {
   completeOnboarding: (profile: Partial<UserProfile>) => void;
   setGhostedThreshold: (days: number) => void;
   setPracticeStatus: (questionId: string, status: PracticeStatus) => void;
-  saveJob: (job: JobListing) => void;
+  saveJob: (job: JobListing, opts?: { applied?: boolean }) => void;
   isJobSaved: (jobId: string) => boolean;
   importState: (data: AppState) => void;
   clearAllData: () => void;
@@ -56,6 +56,19 @@ const EVENT_FOR_STATUS: Partial<Record<ApplicationStatus, { type: Application['e
   rejected: { type: 'rejected', title: 'Rejected' },
   ghosted: { type: 'ghosted', title: 'Marked as no response' },
 };
+
+// Remembers that this browser has changes the server hasn't confirmed yet, so a
+// reload or closed tab inside the save delay (or time offline) can't lose them.
+const dirtyKey = (uid: string) => `offerline_unsynced:${uid}`;
+function markDirty(uid: string) {
+  try { localStorage.setItem(dirtyKey(uid), new Date().toISOString()); } catch { /* ignore */ }
+}
+function readDirty(uid: string): string | null {
+  try { return localStorage.getItem(dirtyKey(uid)); } catch { return null; }
+}
+function clearDirty(uid: string) {
+  try { localStorage.removeItem(dirtyKey(uid)); } catch { /* ignore */ }
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<AppState | null>(null);
@@ -80,6 +93,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       pending.current = pending.current ?? snapshot; // retry on next change
       setSyncStatus(typeof navigator !== 'undefined' && !navigator.onLine ? 'offline' : 'error');
     } else {
+      if (!pending.current) clearDirty(uid);
       setSyncStatus(pending.current ? 'saving' : 'saved');
     }
   }, []);
@@ -108,7 +122,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (cached && !cancelled) setState(cached); // show cached data instantly
       if (!cancelled) { setUserId(user.id); setUserEmail(user.email || ''); }
 
-      const { data: row, error } = await supabase.from('user_data').select('state').eq('user_id', user.id).maybeSingle();
+      const { data: row, error } = await supabase.from('user_data').select('state,updated_at').eq('user_id', user.id).maybeSingle();
       if (cancelled) return;
       if (error) {
         if (!cached) setLoadError('Could not reach the server. Check your connection and reload.');
@@ -122,7 +136,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         pending.current = next;
         await flush(user.id);
       } else {
-        await supabase.from('user_data').update({ last_active_at: new Date().toISOString() }).eq('user_id', user.id);
+        const unsyncedAt = readDirty(user.id);
+        if (cached && unsyncedAt && (!row?.updated_at || Date.parse(unsyncedAt) > Date.parse(row.updated_at))) {
+          // This browser has newer changes that never reached the server: keep and upload them.
+          next = cached;
+          pending.current = cached;
+          await flush(user.id);
+        } else {
+          clearDirty(user.id);
+          await supabase.from('user_data').update({ last_active_at: new Date().toISOString() }).eq('user_id', user.id);
+        }
       }
       saveState(next, key);
       setState(next);
@@ -162,6 +185,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const next = updater(prev);
       if (userId) {
         saveState(next, userKey(userId));
+        markDirty(userId);
         scheduleSave(next, userId);
       }
       return next;
@@ -170,7 +194,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = useCallback(async () => {
     if (userId && pending.current) await flush(userId);
-    if (userId) clearState(userKey(userId));
+    if (userId) { clearState(userKey(userId)); clearDirty(userId); }
     await getSupabase().auth.signOut();
     // Full reload on purpose: drops all in-memory workspace state.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -328,10 +352,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [update]);
 
-  const saveJob = useCallback((job: JobListing) => {
+  const saveJob = useCallback((job: JobListing, opts: { applied?: boolean } = {}) => {
     const now = new Date().toISOString();
+    const today = now.slice(0, 10);
+    const appliedEvent = { id: generateId(), type: 'applied' as const, date: today, title: `Applied on Offerline to ${job.company}` };
     update(prev => {
-      if (prev.savedJobIds.includes(job.id)) return prev;
+      if (prev.savedJobIds.includes(job.id)) {
+        if (!opts.applied) return prev;
+        // Already saved: move the existing card to Applied.
+        return {
+          ...prev,
+          applications: prev.applications.map(a =>
+            a.company === job.company && a.role === job.title && a.status === 'saved'
+              ? { ...a, status: 'applied' as const, applicationDate: today, updatedAt: now, events: [...a.events, appliedEvent] }
+              : a),
+        };
+      }
       const app: Application = {
         id: generateId(),
         company: job.company,
@@ -342,16 +378,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         location: job.location,
         remote: job.remote,
         salary: job.salary,
-        status: 'saved',
-        source: job.verifiedEmployer ? 'company-career' : job.source === 'Unstop' ? 'unstop' : 'other',
+        status: opts.applied ? 'applied' : 'saved',
+        source: job.source === 'Offerline' ? 'offerline' : job.verifiedEmployer ? 'company-career' : job.source === 'Unstop' ? 'unstop' : 'other',
         deadline: job.deadline?.slice(0, 10),
-        applicationDate: now.slice(0, 10),
+        applicationDate: today,
         referral: false,
         applicationUrl: job.url,
         skillsRequired: job.tags.slice(0, 8),
-        notes: `Found on ${job.verifiedEmployer ? `${job.company} careers site` : job.source}.${job.deadline ? ` Apply by ${job.deadline.slice(0, 10)}.` : ''}`,
+        notes: `Found on ${job.source === 'Offerline' ? 'Offerline (posted by the organisation)' : job.verifiedEmployer ? `${job.company} careers site` : job.source}.${job.deadline ? ` Apply by ${job.deadline.slice(0, 10)}.` : ''}`,
         priority: 'medium',
-        events: [{ id: generateId(), type: 'note', date: now.slice(0, 10), title: `Saved from ${job.source} job board` }],
+        events: opts.applied
+          ? [appliedEvent]
+          : [{ id: generateId(), type: 'note', date: today, title: `Saved from ${job.source} job board` }],
         createdAt: now,
         updatedAt: now,
       };

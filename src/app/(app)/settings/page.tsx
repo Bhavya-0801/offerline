@@ -97,14 +97,7 @@ export default function SettingsPage() {
         ) : aiEnabled ? (
           <p className="text-sm text-green-400 flex items-center gap-2"><CheckCircle2 size={16} /> On. Resume reviews and interview feedback use Google Gemini.</p>
         ) : (
-          <div className="text-sm text-slate-400 space-y-2">
-            <p>Off on this deployment. Everything else works without it. To turn it on (free):</p>
-            <ol className="list-decimal pl-5 space-y-1 text-slate-300">
-              <li>Create a key at <a className="text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505]" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>.</li>
-              <li>In Vercel, open the project → Settings → Environment Variables and add <code className="font-mono text-xs bg-[#E2DACD] px-1.5 py-0.5 rounded">GEMINI_API_KEY</code>.</li>
-              <li>Redeploy.</li>
-            </ol>
-          </div>
+          <p className="text-sm text-slate-400">Not available right now. Resume match, interview scoring and everything else work without it, using Offerline&apos;s own checks.</p>
         )}
         <p className="text-xs text-slate-500">When you request AI feedback, only that resume, job description or answer is sent. It is not stored by Offerline.</p>
       </section>

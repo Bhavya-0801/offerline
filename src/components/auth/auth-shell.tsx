@@ -37,3 +37,32 @@ export function friendlyAuthError(message: string): string {
   if (m.includes('password')) return message;
   return 'Something went wrong. Please try again.';
 }
+
+export type AccountType = 'student' | 'organisation';
+
+/** Student / Organisation switch shown on sign-in and sign-up. */
+export function AccountTabs({ value, onChange }: { value: AccountType; onChange: (v: AccountType) => void }) {
+  const tabs: { id: AccountType; label: string }[] = [
+    { id: 'student', label: 'Student' },
+    { id: 'organisation', label: 'Organisation' },
+  ];
+  return (
+    <div role="tablist" aria-label="Account type" className="grid grid-cols-2 gap-1 rounded-lg border border-[#D6CDBE] bg-[#E5DED2] p-1 mb-5">
+      {tabs.map(t => (
+        <button
+          key={t.id}
+          type="button"
+          role="tab"
+          aria-selected={value === t.id}
+          onClick={() => onChange(t.id)}
+          className={
+            'rounded-[6px] py-2 text-sm font-medium transition-colors ' +
+            (value === t.id ? 'bg-[#050505] text-[#ECE6DC]' : 'text-slate-400 hover:text-[#050505]')
+          }
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}

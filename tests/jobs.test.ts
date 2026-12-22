@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  computeOdds, formatInrPay, internshalaSearchUrl, linkedInSearchUrl, rowToJob, safeSearchTerm, type JobRow,
+  computeOdds, formatInrPay, rowToJob, safeSearchTerm, type JobRow,
 } from '@/lib/jobs';
 import type { UserSkill } from '@/lib/types';
 
@@ -53,16 +53,7 @@ describe('computeOdds', () => {
   });
 });
 
-describe('outbound search links', () => {
-  it('builds India entry-level LinkedIn and Internshala searches', () => {
-    const li = new URL(linkedInSearchUrl('react developer'));
-    expect(li.hostname).toBe('www.linkedin.com');
-    expect(li.searchParams.get('location')).toBe('India');
-    expect(li.searchParams.get('f_TPR')).toBe('r86400');
-    expect(internshalaSearchUrl('React Developer')).toBe('https://internshala.com/internships/keywords-react-developer/');
-    expect(internshalaSearchUrl('data analyst', { internship: false })).toBe('https://internshala.com/jobs/keywords-data-analyst/');
-  });
-
+describe('search terms', () => {
   it('strips PostgREST filter syntax from search terms', () => {
     expect(safeSearchTerm('a,b),title.eq.x')).toBe('a b title.eq.x');
     expect(safeSearchTerm('c++ (dev)')).toBe('c++ dev');
