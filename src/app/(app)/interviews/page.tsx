@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   Mic, Square, ChevronRight, ChevronLeft, Play, CheckCircle2, XCircle, AlertTriangle,
   Sparkles, Loader2, Trash2, ArrowLeft, SkipForward,
@@ -450,12 +451,48 @@ function Report({ session, onBack }: { session: InterviewSession; onBack: () => 
   );
 }
 
+/** Questions for one round of a target company's process (from Targets). */
+function roundPlan(round: { name: string; format: string; topics: string[]; sampleQuestions: string[] }): { type: InterviewType; questions: Planned[] } {
+  const text = `${round.name} ${round.format}`.toLowerCase();
+  const type: InterviewType = /\bhr\b|human resources|culture|fit/.test(text) ? 'hr' : /behaviou?ral|managerial|leadership/.test(text) ? 'behavioral' : 'technical';
+  const kind: Kind = type === 'hr' ? 'hr' : type === 'behavioral' ? 'behavioral' : 'technical';
+  const own: Planned[] = round.sampleQuestions.map(q => ({ text: q, kind }));
+  const topical: Planned[] = type === 'technical' ? round.topics.slice(0, 3).map(t => ({ text: `Explain ${t} and how you have used it, with an example.`, kind })) : [];
+  const fill = sample(pool(type, 'any'), 5);
+  const seen = new Set<string>();
+  const questions = [...own, ...topical, ...fill].filter(q => !seen.has(q.text) && (seen.add(q.text), true)).slice(0, 5);
+  return { type, questions };
+}
+
 export default function InterviewsPage() {
+  return <Suspense fallback={null}><InterviewsView /></Suspense>;
+}
+
+function InterviewsView() {
   const { state, addInterviewSession, deleteInterviewSession } = useApp();
+  const params = useSearchParams();
   const [phase, setPhase] = useState<'list' | 'setup' | 'session' | 'report'>('list');
   const [config, setConfig] = useState<Config | null>(null);
   const [questions, setQuestions] = useState<Planned[]>([]);
   const [reportId, setReportId] = useState<string | null>(null);
+
+  // Started from a target's "Practise this round"
+  const targetId = params.get('target');
+  const roundIdx = Number(params.get('round') ?? 0);
+  useEffect(() => {
+    if (!targetId) return;
+    const target = state.targets.find(t => t.id === targetId);
+    const round = target?.research.rounds[roundIdx];
+    if (!target || !round) return;
+    const plan = roundPlan(round);
+    const t = setTimeout(() => {
+      setConfig({ role: target.role, company: target.company, type: plan.type, difficulty: 'any', count: plan.questions.length });
+      setQuestions(plan.questions);
+      setPhase('session');
+    }, 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetId, roundIdx]);
 
   const sessions = state.interviewSessions;
   const report = sessions.find(s => s.id === reportId);

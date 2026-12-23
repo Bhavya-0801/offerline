@@ -616,10 +616,10 @@ function ApplicationsInner() {
           <EmptyState
             icon={<MapPin size={36} />}
             title="No applications yet"
-            description="Save openings from the job board or add the companies you've applied to. Offerline will track every stage for you."
+            description="Add the companies you've applied to. Offerline will track every stage for you."
             action={
               <div className="flex gap-2">
-                <Link href="/jobs" className="btn-secondary text-sm">Browse live jobs</Link>
+                <Link href="/targets" className="btn-secondary text-sm">Plan for a target role</Link>
                 <button onClick={() => setShowAdd(true)} className="btn-primary text-sm"><Plus size={16} /> Add manually</button>
               </div>
             }

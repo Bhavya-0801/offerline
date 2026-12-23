@@ -9,5 +9,5 @@ export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://cbb
 export const SUPABASE_PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_1v5oVZOuZr82Gu_Lk-QSrg_LYtVJVCR';
 
-export const LEGAL_VERSION = '2026-12-22.2';
+export const LEGAL_VERSION = '2026-12-23';
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://offerline-app.vercel.app';

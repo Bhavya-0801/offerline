@@ -4,8 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  LayoutDashboard, Briefcase, FileText, Mic, Target, BarChart3,
-  Zap, Calendar, User, Settings, Bell, X, Menu, Search, ListChecks, LogOut, Cloud, CloudOff, Loader2,
+  LayoutDashboard, Briefcase, FileText, Mic, Target, BarChart3, Zap, Calendar, User, Settings, Bell, X, Menu, ListChecks, LogOut, Cloud, CloudOff, Loader2, Crosshair,
 } from 'lucide-react';
 import { useApp } from '@/lib/context';
 import { cn, getInitials } from '@/lib/utils';
@@ -16,8 +15,8 @@ const NAV_SECTIONS = [
     label: 'Track',
     items: [
       { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+      { href: '/targets', label: 'Targets', icon: Crosshair },
       { href: '/applications', label: 'Applications', icon: Briefcase },
-      { href: '/jobs', label: 'Job Board', icon: Search },
       { href: '/calendar', label: 'Calendar', icon: Calendar },
       { href: '/insights', label: 'Insights', icon: BarChart3 },
     ],
@@ -201,8 +200,8 @@ export function MobileNav() {
   const pathname = usePathname();
   const NAV = [
     { href: '/dashboard', label: 'Home', icon: LayoutDashboard },
+    { href: '/targets', label: 'Targets', icon: Crosshair },
     { href: '/applications', label: 'Apps', icon: Briefcase },
-    { href: '/jobs', label: 'Jobs', icon: Search },
     { href: '/practice', label: 'Practice', icon: ListChecks },
     { href: '/readiness', label: 'Readiness', icon: Target },
   ];

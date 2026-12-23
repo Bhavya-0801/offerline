@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { createServerClient } from '@supabase/ssr';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from '@/lib/supabase/config';
 
-const APP_ROUTES = ['/dashboard', '/applications', '/jobs', '/calendar', '/insights', '/resume', '/interviews', '/practice', '/readiness', '/skills', '/profile', '/settings'];
+const APP_ROUTES = ['/dashboard', '/applications', '/targets', '/calendar', '/insights', '/resume', '/interviews', '/practice', '/readiness', '/skills', '/profile', '/settings'];
 const AUTH_ROUTES = ['/login', '/signup', '/forgot-password'];
 
 export async function proxy(request: NextRequest) {

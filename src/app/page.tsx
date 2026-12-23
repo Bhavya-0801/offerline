@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  ArrowRight, Briefcase, FileText, Mic, Target, Search, ListChecks, BarChart3,
+  ArrowRight, Briefcase, FileText, Mic, Target, Crosshair, ListChecks, BarChart3,
   Calendar, ShieldCheck, Check,
 } from 'lucide-react';
 import { Logo } from '@/components/logo';
@@ -9,14 +9,14 @@ import { QUESTION_BANK } from '@/lib/question-bank';
 
 const FEATURES = [
   {
+    icon: Crosshair,
+    title: 'Target a company and role',
+    text: 'Type the job you want, even if it isn’t open yet. Offerline researches its eligibility, skills and interview rounds, plans your weeks to your deadline, and alerts you when it opens.',
+  },
+  {
     icon: Briefcase,
     title: 'Application tracker',
     text: 'Board and table views for every company, from shortlist to offer. Each status change is logged on a timeline.',
-  },
-  {
-    icon: Search,
-    title: 'Live India job board',
-    text: 'Jobs and internships from Unstop and employers’ own careers sites, updated every 10 minutes. Each one is checked for scam signs and gets an Odds score for how worth applying it is.',
   },
   {
     icon: FileText,
@@ -52,8 +52,8 @@ const FEATURES = [
 
 const STEPS = [
   { n: '01', title: 'Set up your profile', text: 'Branch, CGPA, target roles and skills. Takes about two minutes.' },
-  { n: '02', title: 'Track and apply', text: 'Save openings from the job board or add your own, then move them through each stage.' },
-  { n: '03', title: 'Prepare where it counts', text: 'Close resume gaps, practise questions and watch your readiness score rise.' },
+  { n: '02', title: 'Add your target', text: 'Company, role and a deadline. Get eligibility, skills, rounds and a week-by-week plan, with an honest forecast.' },
+  { n: '03', title: 'Prepare and apply', text: 'Tick off each week, practise that company’s rounds, then track your application when it opens.' },
 ];
 
 export default function LandingPage() {
@@ -80,11 +80,11 @@ export default function LandingPage() {
               Built for B.Tech and MCA placement season
             </p>
             <h1 className="text-4xl md:text-[52px] font-semibold leading-[1.08] tracking-tight mb-5">
-              Track every application, fix your resume, and know which roles you&apos;re ready for.
+              Pick your dream job now. Be ready the day it opens.
             </h1>
             <p className="text-lg text-slate-400 leading-relaxed mb-8 max-w-xl">
-              One workspace for campus and off-campus hiring: a pipeline for every company, resume checks against the actual job
-              description, spoken mock interviews, live entry-level openings in India, and pay data with sources.
+              Tell Offerline the company and role you want. It finds what it takes, checks if you&apos;re eligible, plans every week up to your
+              deadline, tells you honestly whether you&apos;ll be ready, and alerts you the moment applications open.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <Link href="/signup" className="btn-primary text-base px-6 py-3">
@@ -216,7 +216,7 @@ export default function LandingPage() {
       <footer className="border-t border-[#D6CDBE]">
         <div className="max-w-6xl mx-auto px-6 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
           <Logo size={22} />
-          <p className="text-center sm:text-left">Job listings from Unstop, employer careers sites and Himalayas. Pay data credited where shown.</p>
+          <p className="text-center sm:text-left">Openings from Unstop and employers’ careers sites. Pay data credited where shown.</p>
           <nav aria-label="Legal" className="flex gap-4">
             <Link href="/privacy" className="hover:text-[#050505]">Privacy</Link>
             <Link href="/terms" className="hover:text-[#050505]">Terms</Link>

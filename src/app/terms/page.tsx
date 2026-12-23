@@ -5,7 +5,7 @@ export const metadata: Metadata = { description: 'The rules for using Offerline.
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" updated="22 December 2026">
+    <LegalPage title="Terms of Service" updated="23 December 2026">
       <Section heading="Using Offerline">
         <p>Offerline is a free tool to organise a job search: tracking applications, preparing resumes and practising interviews. By creating an account you agree to these terms and to the Privacy Policy. You must be at least 18.</p>
       </Section>
@@ -18,13 +18,13 @@ export default function TermsPage() {
       <Section heading="Acceptable use">
         <ul className="list-disc pl-5 space-y-1.5">
           <li>Don&apos;t try to access other people&apos;s data, probe or overload the service, or get around rate limits.</li>
-          <li>Don&apos;t use automated tools to scrape the job board or AI features.</li>
+          <li>Don&apos;t use automated tools to scrape Offerline or its AI features.</li>
           <li>Don&apos;t upload content you have no right to use, or anything unlawful.</li>
         </ul>
         <p>We may suspend accounts that break these rules.</p>
       </Section>
-      <Section heading="Job listings, pay data and AI feedback">
-        <p>Job listings come from Unstop, employers' careers sites and other job boards. The trust check and Odds score are automated guidance: a clean result doesn't guarantee a listing is genuine, so confirm details with the employer, and never pay a fee or share ID documents to get a job. Pay figures are published estimates with sources shown. Readiness scores and AI feedback are guidance, not a prediction of any hiring decision. Check AI suggestions before using them and never add skills or experience you don&apos;t have.</p>
+      <Section heading="Target research, pay data and AI feedback">
+        <p>Target research (eligibility, skills, interview rounds, hiring seasons) is gathered automatically from the web and AI, labelled with where it came from, and can be wrong or out of date. Confirm details on the company&apos;s own careers page, and never pay a fee or share ID documents to get a job. Openings come from Unstop and employers&apos; careers sites. Pay figures are published estimates with sources shown. Readiness scores, forecasts and AI feedback are guidance, not a prediction of any hiring decision. Check AI suggestions before using them and never add skills or experience you don&apos;t have.</p>
       </Section>
       <Section heading="Availability">
         <p>We aim to keep Offerline running but provide it &quot;as is&quot;, without guarantees of uptime or fitness for a particular purpose. Keep your own backups of anything important; you can export them from Settings.</p>

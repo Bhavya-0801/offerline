@@ -3,12 +3,11 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import type {
   AppState, Application, InterviewSession, Resume, CalendarEvent, UserProfile,
-  ResumeAnalysis, PracticeStatus, JobListing, ApplicationStatus,
+  ResumeAnalysis, PracticeStatus, ApplicationStatus, Target,
 } from '@/lib/types';
 import { loadState, saveState, clearState, generateId, createEmptyState, parseState, takeLegacyState, userKey } from '@/lib/storage';
 import { getSupabase } from '@/lib/supabase/client';
 import { deriveAlerts, type Alert } from '@/lib/alerts';
-import { companyColor, getInitials } from '@/lib/utils';
 
 export type SyncStatus = 'saved' | 'saving' | 'offline' | 'error';
 
@@ -26,6 +25,9 @@ interface AppContextType {
   deleteApplication: (id: string) => void;
   addInterviewSession: (session: Omit<InterviewSession, 'id'>) => string;
   deleteInterviewSession: (id: string) => void;
+  addTarget: (target: Target) => void;
+  updateTarget: (id: string, fn: (t: Target) => Target) => void;
+  deleteTarget: (id: string) => void;
   updateInterviewSession: (id: string, updates: Partial<InterviewSession>) => void;
   addResume: (resume: Omit<Resume, 'id' | 'createdAt' | 'updatedAt'>) => void;
   updateResume: (id: string, updates: Partial<Resume>) => void;
@@ -38,8 +40,6 @@ interface AppContextType {
   completeOnboarding: (profile: Partial<UserProfile>) => void;
   setGhostedThreshold: (days: number) => void;
   setPracticeStatus: (questionId: string, status: PracticeStatus) => void;
-  saveJob: (job: JobListing) => void;
-  isJobSaved: (jobId: string) => boolean;
   importState: (data: AppState) => void;
   clearAllData: () => void;
 }
@@ -283,6 +283,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     update(prev => ({ ...prev, interviewSessions: prev.interviewSessions.filter(s => s.id !== id) }));
   }, [update]);
 
+  const addTarget = useCallback((target: Target) => {
+    update(prev => ({ ...prev, targets: [target, ...prev.targets.filter(t => t.id !== target.id)] }));
+  }, [update]);
+
+  const updateTarget = useCallback((id: string, fn: (t: Target) => Target) => {
+    update(prev => ({ ...prev, targets: prev.targets.map(t => (t.id === id ? fn(t) : t)) }));
+  }, [update]);
+
+  const deleteTarget = useCallback((id: string) => {
+    update(prev => ({ ...prev, targets: prev.targets.filter(t => t.id !== id) }));
+  }, [update]);
+
   const updateInterviewSession = useCallback((id: string, updates: Partial<InterviewSession>) => {
     update(prev => ({ ...prev, interviewSessions: prev.interviewSessions.map(s => (s.id === id ? { ...s, ...updates } : s)) }));
   }, [update]);
@@ -352,39 +364,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [update]);
 
-  const saveJob = useCallback((job: JobListing) => {
-    const now = new Date().toISOString();
-    const today = now.slice(0, 10);
-    update(prev => {
-      if (prev.savedJobIds.includes(job.id)) return prev;
-      const app: Application = {
-        id: generateId(),
-        company: job.company,
-        companyInitials: getInitials(job.company),
-        companyColor: companyColor(job.company),
-        role: job.title,
-        jobType: job.employmentType === 'internship' ? 'internship' : job.employmentType === 'part_time' ? 'part-time' : job.employmentType === 'contract' ? 'contract' : 'full-time',
-        location: job.location,
-        remote: job.remote,
-        salary: job.salary,
-        status: 'saved',
-        source: job.verifiedEmployer ? 'company-career' : job.source === 'Unstop' ? 'unstop' : 'other',
-        deadline: job.deadline?.slice(0, 10),
-        applicationDate: today,
-        referral: false,
-        applicationUrl: job.url,
-        skillsRequired: job.tags.slice(0, 8),
-        notes: `Found on ${job.verifiedEmployer ? `${job.company} careers site` : job.source}.${job.deadline ? ` Apply by ${job.deadline.slice(0, 10)}.` : ''}`,
-        priority: 'medium',
-        events: [{ id: generateId(), type: 'note', date: today, title: `Saved from ${job.source} job board` }],
-        createdAt: now,
-        updatedAt: now,
-      };
-      return { ...prev, savedJobIds: [...prev.savedJobIds, job.id], applications: [app, ...prev.applications] };
-    });
-  }, [update]);
-
-  const isJobSaved = useCallback((jobId: string) => Boolean(state?.savedJobIds.includes(jobId)), [state]);
 
   const importState = useCallback((data: AppState) => {
     update(() => data);
@@ -431,6 +410,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       deleteApplication,
       addInterviewSession,
       deleteInterviewSession,
+      addTarget,
+      updateTarget,
+      deleteTarget,
       updateInterviewSession,
       addResume,
       updateResume,
@@ -443,8 +425,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       completeOnboarding,
       setGhostedThreshold,
       setPracticeStatus,
-      saveJob,
-      isJobSaved,
       importState,
       clearAllData,
     }}>

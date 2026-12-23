@@ -301,7 +301,84 @@ export interface AppState {
   onboarded: boolean;
   practiceProgress: Record<string, PracticeStatus>; // question id -> status
   savedJobIds: string[];
+  targets: Target[];
   schemaVersion: number;
+}
+
+// ---------------------------------------------------------------- targets
+
+/** Where a fact came from: shown on every item so students know what to trust. */
+export type SourceKind = 'posting' | 'company' | 'reported' | 'typical';
+
+export interface ResearchSource {
+  title: string;
+  url: string;
+}
+
+export interface RoleOpening {
+  id: string;
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  source: string;
+  postedAt: string;
+  deadline?: string;
+}
+
+export interface RoleResearch {
+  company: string;
+  role: string;
+  researchedAt: string;
+  mode: 'live' | 'fallback';
+  summary: string;
+  hiringSeason?: { text: string; kind: SourceKind };
+  eligibility: {
+    minCgpa?: number;
+    batches?: number[];
+    branches?: string[];
+    backlogsAllowed?: boolean | null;
+    notes: string[];
+    kind: SourceKind;
+  };
+  skills: { name: string; importance: 'must' | 'good'; kind: SourceKind; why?: string }[];
+  rounds: { name: string; format: string; topics: string[]; sampleQuestions: string[]; kind: SourceKind }[];
+  projects: { title: string; description: string; skills: string[]; steps: string[]; resumeBullet: string }[];
+  sources: ResearchSource[];
+  openings: RoleOpening[];
+}
+
+export type TargetTaskKind = 'skill' | 'dsa' | 'round' | 'project' | 'resume' | 'mock' | 'apply';
+
+export interface TargetTask {
+  id: string;
+  kind: TargetTaskKind;
+  title: string;
+  detail?: string;
+  minutes: number;
+  week: number; // 0-based week of the plan
+  due: string; // YYYY-MM-DD
+  href?: string;
+  done: boolean;
+  doneAt?: string;
+  rescheduled?: boolean;
+  skill?: string;
+  projectIndex?: number;
+  roundIndex?: number;
+}
+
+export interface Target {
+  id: string;
+  company: string;
+  role: string;
+  deadline: string; // YYYY-MM-DD, set by the student
+  hoursPerWeek: number;
+  createdAt: string;
+  planStart: string; // YYYY-MM-DD
+  research: RoleResearch;
+  tasks: TargetTask[];
+  seenOpeningIds: string[];
+  replannedAt?: string;
 }
 
 export type PracticeStatus = 'todo' | 'attempted' | 'solved' | 'revisit';

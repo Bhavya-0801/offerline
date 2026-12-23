@@ -2,7 +2,7 @@ import type { AppState } from './types';
 
 export const STORAGE_KEY = 'offerline_state';
 const LEGACY_KEY = 'placementos_state';
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 function generateId(): string {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
@@ -41,6 +41,7 @@ export function createEmptyState(): AppState {
     onboarded: false,
     practiceProgress: {},
     savedJobIds: [],
+    targets: [],
     schemaVersion: SCHEMA_VERSION,
   };
 }
@@ -60,6 +61,7 @@ function normalise(raw: Partial<AppState> & Record<string, unknown>): AppState {
     notifications: [],
     practiceProgress: (raw.practiceProgress as AppState['practiceProgress']) || {},
     savedJobIds: Array.isArray(raw.savedJobIds) ? raw.savedJobIds : [],
+    targets: Array.isArray(raw.targets) ? (raw.targets as AppState['targets']) : [],
     ghostedThreshold: typeof raw.ghostedThreshold === 'number' ? raw.ghostedThreshold : 14,
     onboarded: typeof raw.onboarded === 'boolean' ? raw.onboarded : Boolean(raw.profile?.name),
     schemaVersion: SCHEMA_VERSION,
