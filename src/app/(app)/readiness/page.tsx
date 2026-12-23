@@ -142,7 +142,7 @@ function RoleDetail({ score, onBack }: { score: RoleScore; onBack: () => void })
             ) : <p className="text-sm text-slate-500">You meet the guidance for this role. Focus on applications and mock interviews.</p>}
             <div className="flex flex-wrap gap-2 mt-4">
               <Link href="/practice" className="btn-secondary text-xs py-1.5 px-3">Question bank</Link>
-              <Link href={`/jobs`} className="btn-secondary text-xs py-1.5 px-3">Find {role.title} jobs</Link>
+              <Link href="/targets" className="btn-secondary text-xs py-1.5 px-3">Target a {role.title} role</Link>
             </div>
           </div>
           <div className="panel p-5">

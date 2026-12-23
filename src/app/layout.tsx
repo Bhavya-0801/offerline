@@ -10,11 +10,11 @@ export const metadata: Metadata = {
   // One title on every page, so the browser tab always reads "Offerline".
   title: 'Offerline',
   description:
-    'Track every application, match your resume to job descriptions, practise interviews, find live openings and see which roles you are ready for. Live India job board with scam and ghost-job checks.',
+    'Pick the company and role you want. Offerline finds the eligibility, skills and interview rounds, plans your weeks to your deadline and alerts you when it opens.',
   keywords: ['campus placement', 'placement tracker', 'resume ATS check', 'interview practice', 'fresher jobs', 'B.Tech placements'],
   openGraph: {
     title: 'Offerline',
-    description: 'One place to run your placement season: applications, resume match, interview practice and live jobs.',
+    description: 'Pick your dream job now. Offerline plans your preparation week by week and alerts you when it opens.',
     type: 'website',
     siteName: 'Offerline',
   },

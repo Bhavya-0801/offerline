@@ -3,7 +3,7 @@
 import React, { useMemo } from 'react';
 import Link from 'next/link';
 import {
-  Briefcase, Award, MessageSquare, Trophy, ChevronRight, Plus, Search,
+  Briefcase, Award, MessageSquare, Trophy, ChevronRight, Plus, Crosshair, BellRing,
   CheckCircle2, Circle, AlertTriangle, Bell,
 } from 'lucide-react';
 import { useApp } from '@/lib/context';
@@ -13,6 +13,8 @@ import { calculateAllRoleScores } from '@/lib/readiness';
 import { ROLE_PROFILES } from '@/lib/roles';
 import { QUESTION_BANK } from '@/lib/question-bank';
 import type { Application, CalendarEvent } from '@/lib/types';
+import { useOpenings } from '@/lib/use-openings';
+import { STATUS_LABEL, STATUS_TONE, daysBetween, forecast, thisWeekTasks, todayIST } from '@/lib/targets';
 
 const PIPELINE = new Set(['applied', 'assessment', 'oa-cleared', 'interview', 'hr', 'offer', 'rejected', 'ghosted']);
 
@@ -144,7 +146,8 @@ export default function DashboardPage() {
   ];
 
   const checklist = [
-    { done: applications.length > 0, label: 'Add your first application or save a job', href: '/jobs' },
+    { done: state.targets.length > 0, label: 'Add the company and role you’re aiming for', href: '/targets' },
+    { done: applications.length > 0, label: 'Track your first application', href: '/applications?new=1' },
     { done: resumeAnalyses.length > 0, label: 'Match your resume to a job description', href: '/resume' },
     { done: interviewSessions.length > 0, label: 'Complete a mock interview', href: '/interviews' },
     { done: Object.keys(practiceProgress).length >= 5, label: 'Work through 5 practice questions', href: '/practice' },
@@ -169,10 +172,12 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold text-[#050505] tracking-tight">{greeting}, {firstName}</h1>
         </div>
         <div className="flex gap-2">
-          <Link href="/jobs" className="btn-secondary text-sm"><Search size={16} /> Find jobs</Link>
+          <Link href="/targets" className="btn-secondary text-sm"><Crosshair size={16} /> Targets</Link>
           <Link href="/applications?new=1" className="btn-primary text-sm"><Plus size={16} /> Add application</Link>
         </div>
       </div>
+
+      <TargetsSummary />
 
       {checklistDone < checklist.length && (
         <div className="panel p-5">
@@ -234,7 +239,6 @@ export default function DashboardPage() {
               <div className="py-8 text-center">
                 <p className="text-sm text-slate-400 mb-3">No applications yet.</p>
                 <div className="flex justify-center gap-2">
-                  <Link href="/jobs" className="btn-secondary text-sm">Browse live jobs</Link>
                   <Link href="/applications?new=1" className="btn-primary text-sm">Add one manually</Link>
                 </div>
               </div>
@@ -304,5 +308,40 @@ export default function DashboardPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+function TargetsSummary() {
+  const { state } = useApp();
+  const { fresh } = useOpenings(state.targets);
+  const today = todayIST();
+  if (!state.targets.length) return null;
+  return (
+    <section className="panel p-5" aria-label="Your targets">
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="text-base font-semibold text-[#050505]">Your targets</h2>
+        <Link href="/targets" className="text-xs text-[#050505] underline underline-offset-2 decoration-[#A89C88] hover:decoration-[#050505] flex items-center gap-1">All targets <ChevronRight size={14} /></Link>
+      </div>
+      <ul className="divide-y divide-[#D6CDBE]">
+        {state.targets.slice(0, 4).map(t => {
+          const f = forecast(t, state.profile, today);
+          const week = thisWeekTasks(t, today).length;
+          const opened = fresh[t.id]?.length ?? 0;
+          return (
+            <li key={t.id}>
+              <Link href={`/targets/plan?id=${encodeURIComponent(t.id)}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-[#EAE3D7] -mx-2 px-2 rounded-md">
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-[#050505] truncate">{t.role}</span>
+                  <span className="block text-xs text-slate-500">{t.company} · {Math.max(0, daysBetween(today, t.deadline))} days left{week && f.status !== 'done' ? ` · ${week} task${week === 1 ? '' : 's'} this week` : ''}</span>
+                </span>
+                {opened > 0 && <span className="text-xs font-medium text-[#17603C] flex items-center gap-1"><BellRing size={14} /> Open now</span>}
+                <span className="text-xs text-slate-400 tabular-nums">{f.readinessNow}% → {f.projected}%</span>
+                <span className={cn('text-xs px-2 py-0.5 rounded border', STATUS_TONE[f.status])}>{STATUS_LABEL[f.status]}</span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

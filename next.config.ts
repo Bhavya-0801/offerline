@@ -44,6 +44,7 @@ const nextConfig: NextConfig = {
       { source: '/interview-replay', destination: '/interviews', permanent: true },
       { source: '/placement-twin', destination: '/readiness', permanent: true },
       { source: '/ghosted', destination: '/insights', permanent: true },
+      { source: '/jobs', destination: '/targets', permanent: false },
     ];
   },
 };

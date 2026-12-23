@@ -5,7 +5,7 @@ export const metadata: Metadata = { description: 'How Offerline collects, uses, 
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="22 December 2026">
+    <LegalPage title="Privacy Policy" updated="23 December 2026">
       <Section heading="Summary">
         <p>Offerline stores the information you put into it so you can use it across devices. We do not sell your data, show ads, or share it with recruiters. You can export or permanently delete everything at any time from Settings.</p>
       </Section>
@@ -22,7 +22,7 @@ export default function PrivacyPage() {
         <p>To run the service: sign you in, save and sync your workspace, keep the service secure (for example rate limiting by IP address), and fix errors. Nothing else.</p>
       </Section>
       <Section heading="AI features">
-        <p>When you click an AI review button, the specific resume, job description or interview answer is sent to Google&apos;s Gemini API to generate feedback. It is not stored by Offerline. Google&apos;s handling of that request is covered by the Gemini API terms. If you never use AI features, nothing is sent.</p>
+        <p>When you click an AI review button, the specific resume, job description or interview answer is sent to Google&apos;s Gemini API to generate feedback. It is not stored by Offerline. When you add a target, only the company and role you type are sent to Gemini, which searches the web to research them; the result is cached for a week and shared with other students who target the same role, without anything about you. Google&apos;s handling of that request is covered by the Gemini API terms. If you never use AI features, nothing is sent.</p>
       </Section>
       <Section heading="Where it is stored">
         <p>Your account and workspace are stored in a Supabase database in Mumbai, India (AWS ap-south-1). The website is hosted on Vercel. Each account can only read its own data; this is enforced by row-level security in the database.</p>
