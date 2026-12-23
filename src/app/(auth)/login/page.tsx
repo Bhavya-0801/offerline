@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { getSupabase } from '@/lib/supabase/client';
 import { AuthShell, FormError, friendlyAuthError } from '@/components/auth/auth-shell';
+import { GoogleButton } from '@/components/auth/google-button';
 
 function safeNext(next: string | null) {
   return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
@@ -16,7 +17,7 @@ function LoginForm() {
   const params = useSearchParams();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState(params.get('error') === 'link' ? 'That link has expired or was already used. Request a new one.' : '');
+  const [error, setError] = useState(params.get('error') === 'link' ? 'That link has expired or was already used. Request a new one.' : params.get('error') === 'google' ? 'Google sign-in was cancelled or failed. Please try again.' : '');
   const [loading, setLoading] = useState(false);
   const notice = params.get('reset') === '1' ? 'Password updated. Sign in with your new password.' : params.get('deleted') === '1' ? 'Your account and data have been deleted.' : '';
 
@@ -40,6 +41,7 @@ function LoginForm() {
       <form onSubmit={submit} className="space-y-4" noValidate>
         {notice && <p role="status" className="text-sm text-green-400 bg-[#E6F1EA] border border-green-500/25 rounded-md px-3 py-2">{notice}</p>}
         <FormError message={error} />
+        <GoogleButton next={safeNext(params.get('next'))} onError={setError} termsNote />
         <div>
           <label className="input-label" htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" required className="input" value={email} onChange={e => setEmail(e.target.value)} />

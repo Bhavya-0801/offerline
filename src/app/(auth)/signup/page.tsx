@@ -7,6 +7,7 @@ import { getSupabase } from '@/lib/supabase/client';
 import { LEGAL_VERSION } from '@/lib/supabase/config';
 import { AuthShell, FormError, friendlyAuthError } from '@/components/auth/auth-shell';
 import { passwordProblem } from '@/lib/password';
+import { GoogleButton } from '@/components/auth/google-button';
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');
@@ -59,6 +60,15 @@ export default function SignupPage() {
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
         <FormError message={error} />
+        <GoogleButton
+          label="Sign up with Google"
+          onError={setError}
+          beforeStart={() => {
+            if (agreed) return true;
+            setError('Please tick the box agreeing to the Terms of Service and Privacy Policy first.');
+            return false;
+          }}
+        />
         <div>
           <label className="input-label" htmlFor="email">Email</label>
           <input id="email" type="email" autoComplete="email" required className="input" value={email} onChange={e => setEmail(e.target.value)} />
