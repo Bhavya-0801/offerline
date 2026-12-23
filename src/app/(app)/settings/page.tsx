@@ -1,16 +1,14 @@
 'use client';
 
 import React, { useMemo, useRef, useState } from 'react';
-import { Clock, Download, Upload, Trash2, AlertTriangle, CheckCircle2, Sparkles, HardDrive, ShieldCheck, LogOut, UserRound, Loader2 } from 'lucide-react';
+import { Clock, Download, Upload, Trash2, AlertTriangle, HardDrive, ShieldCheck, LogOut, UserRound, Loader2 } from 'lucide-react';
 import { useApp } from '@/lib/context';
 import { SectionHeader, Modal, toast } from '@/components/ui';
 import { cn, todayISO } from '@/lib/utils';
 import { parseState } from '@/lib/storage';
-import { useAiEnabled } from '@/lib/use-ai';
 
 export default function SettingsPage() {
   const { state, setGhostedThreshold, clearAllData, importState, userEmail, syncStatus, signOut, deleteAccount } = useApp();
-  const aiEnabled = useAiEnabled();
   const fileRef = useRef<HTMLInputElement>(null);
   const [clearOpen, setClearOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -88,18 +86,6 @@ export default function SettingsPage() {
             </button>
           ))}
         </div>
-      </section>
-
-      <section className="panel p-6 space-y-3">
-        <h3 className="text-sm font-semibold text-[#050505] flex items-center gap-2"><Sparkles size={16} className="text-slate-400" /> AI feedback</h3>
-        {aiEnabled === null ? (
-          <p className="text-sm text-slate-500">Checking…</p>
-        ) : aiEnabled ? (
-          <p className="text-sm text-green-400 flex items-center gap-2"><CheckCircle2 size={16} /> On. Resume reviews and interview feedback use Google Gemini.</p>
-        ) : (
-          <p className="text-sm text-slate-400">Not available right now. Resume match, interview scoring and everything else work without it, using Offerline&apos;s own checks.</p>
-        )}
-        <p className="text-xs text-slate-500">When you request AI feedback, only that resume, job description or answer is sent. It is not stored by Offerline.</p>
       </section>
 
       <section className="panel p-6 space-y-4">
